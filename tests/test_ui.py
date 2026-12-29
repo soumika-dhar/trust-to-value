@@ -40,4 +40,12 @@ class TestUI(unittest.TestCase):
         next(x for x in at.button if x.label=='Save milestone decision').click().run()
         self.assertFalse(at.exception)
         self.assertTrue(any(x.value=='4/7' for x in at.metric))
+    def test_support_ui(self):
+        at=AppTest.from_file('../app.py',default_timeout=20).run()
+        at.radio[0].set_value('Technical assurance').run()
+        self.assertFalse(at.exception)
+        next(x for x in at.text_area if x.label=='Customer impact, owner and next-update commitment').set_value('Engineering assigned; customer updated')
+        next(x for x in at.button if x.label=='Mark acknowledged').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(x.label=='Mark diagnosed' for x in at.button))
 if __name__=='__main__': unittest.main()

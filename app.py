@@ -5,11 +5,13 @@ import pandas as pd
 import plotly.graph_objects as go
 from core import *
 from lifecycle import initialize, milestones, milestone_gate, record_milestone, time_to_value, qbr_html
+from operations import initialize_ops, cases, advance_case, risk_review, qualify
 
 st.set_page_config(page_title="Trust to Value | Operations Console",layout="wide",page_icon="◆",initial_sidebar_state="collapsed")
 if 'db' not in st.session_state:st.session_state.db=connect()
 db=st.session_state.db
 initialize(db)
+initialize_ops(db)
 if 'nav' not in st.session_state:st.session_state.nav='Portfolio'
 if 'selected_account' not in st.session_state:st.session_state.selected_account='CLM'
 st.markdown("""
@@ -122,7 +124,7 @@ if nav=='Portfolio':
         colors=['#C78944' if a['status']=='At risk' else '#3155DB' for a in p]
         fig=go.Figure(go.Bar(x=[a['arr_cents']/100/1000 for a in p][::-1],y=[a['name'] for a in p][::-1],orientation='h',marker_color=colors[::-1],text=[usd(a['arr_cents']) for a in p][::-1],textposition='auto',hovertemplate='%{y}: $%{x}k<extra></extra>'))
         fig.update_xaxes(showgrid=True,gridcolor='#E8EBF0',ticksuffix='k',tickprefix='$');chart(fig,292)
-        opp=rows(db,"select * from opportunity")
+        opp=rows(db,"select * from opportunity where stage not in ('won','lost')")
         st.markdown(f'<div class="step"><b>Expansion pipeline · {usd(sum(o["incremental_arr_cents"] for o in opp))}</b><p>Weighted potential {usd(sum(o["incremental_arr_cents"]*o["probability"] for o in opp))} · not booked revenue</p></div>',unsafe_allow_html=True)
     st.subheader('Portfolio operating OKRs')
     n=len(p)
@@ -141,7 +143,7 @@ if nav=='Portfolio':
 elif nav=='Technical assurance':
     heading('Technical assurance','Explore configuration evidence, integration status, control checks and remediation.','Assurance workspace')
     a,acc=select_account();banner(a)
-    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers'])
+    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation'])
     with tabs[0]:
         c=controls(db,a); st.subheader('Selected control ledger')
         stat=st.selectbox('Filter by status',['All','pass','fail','stale','unknown','not_applicable'])
@@ -200,8 +202,51 @@ elif nav=='Technical assurance':
             st.subheader('Risk register')
             st.dataframe(pd.DataFrame([{'Risk':r['description'],'Inherent':r['inherent_likelihood']*r['inherent_impact'],'Residual':r['residual_likelihood']*r['residual_impact'] if r['residual_likelihood'] is not None else 'Unknown','Treatment':r['treatment'],'Owner':r['owner_id'],'Review':r['review_date']} for r in risk]),hide_index=True,width='stretch')
         else:st.info('No explicit risk register entry in the starter scenario. This is not proof of zero risk.')
+        if risk:
+            with st.form('risk-review-'+a):
+                rid=st.selectbox('Review risk',[r['id'] for r in risk])
+                l,rr=st.columns(2)
+                with l:
+                    likelihood=st.slider('Residual likelihood',1,5,3)
+                    treatment=st.selectbox('Treatment decision',['mitigate','accept','transfer','avoid'])
+                with rr:
+                    impact=st.slider('Residual impact',1,5,3)
+                    state=st.selectbox('Risk state',['open','monitoring','closed'])
+                note=st.text_area('Risk owner rationale and supporting evidence',max_chars=500)
+                if st.form_submit_button('Record risk review'):
+                    try:risk_review(db,a,rid,likelihood,impact,treatment,note,state)
+                    except ValueError as exc:st.error(str(exc))
+                    else:st.rerun()
+            st.caption('Residual scores are accountable human assessments, not automatic outputs of a control check. Closing a linked risk requires passing evidence and reviewer-closed remediation.')
         st.subheader('Third-party reviews')
         st.dataframe(pd.DataFrame(rows(db,'select vendor_name,criticality,owner_id,due_date,decision from vendor_review where account_id=?',(a,))),hide_index=True,width='stretch')
+
+    with tabs[4]:
+        st.subheader('Customer escalation desk')
+        issues=cases(db,a)
+        if not issues:st.info('No support case seeded for this account. Select CloudMesh for the live escalation workflow.')
+        for issue in issues:
+            st.markdown(f"**{issue['id']} · {issue['title']}**")
+            metrics([('Priority',issue['severity'],None),('Status',issue['state'].title(),None),('Initial update deadline',issue['update_due'][11:16]+' UTC',None)])
+            st.write(f"Owner: {issue['owner']} · Opened {issue['opened_at'][:16].replace('T',' ')} UTC")
+            if issue['state']=='open':st.warning('The initial update deadline has passed in the fixed simulation clock. Acknowledge customer impact, owner and next update.')
+            st.write(issue['note'])
+            st.markdown('**Diagnostic runbook**')
+            st.code('AWS STS AssumeRole → trust policy / principal / ExternalId\nRead-only API → IAM permission / SCP / resource scope\nCloudTrail → AccessDenied event and request correlation\nFresh collection → evidence timestamp and control re-evaluation',language=None)
+            st.caption('Diagnostic checklist only; no AWS API or credential is used. AccessDenied is a collection issue, not proof of compromise.')
+            transitions={'open':'acknowledged','acknowledged':'diagnosed','diagnosed':'verified','verified':'resolved'}
+            target=transitions.get(issue['state'])
+            if target:
+                prompts={'acknowledged':'Customer impact, owner and next-update commitment','diagnosed':'Technical diagnosis and escalation evidence','verified':'Fresh evidence and validation outcome','resolved':'Customer acceptance and follow-up'}
+                with st.form('support-'+issue['id']):
+                    note=st.text_area(prompts[target],max_chars=600)
+                    if st.form_submit_button('Mark '+target):
+                        try:advance_case(db,a,issue['id'],target,note)
+                        except ValueError as exc:st.error(str(exc))
+                        else:st.rerun()
+                if target=='verified':st.caption('Restore the AWS connector and validate control evidence before technical verification.')
+            st.markdown('**Case activity**')
+            st.dataframe(pd.DataFrame(rows(db,"select occurred_at,action,detail_json from activity_log where account_id=? and object_id=? order by id",(a,issue['id']))),hide_index=True,width='stretch')
 
 elif nav=='Success plans':
     heading('Success plans','Align adoption and customer outcomes with stakeholder engagement.','Customer lifecycle')
@@ -309,6 +354,25 @@ elif nav=='Value & renewals':
     st.write(f'Weighted retained base ARR: **{usd(acc["arr_cents"]*x["probability"])}** · Separate from actual cohort metrics.')
     opp=rows(db,'select type,stage,incremental_arr_cents,probability,justification from opportunity where account_id=?',(a,))
     if opp:st.dataframe(pd.DataFrame([{**o,'incremental_arr_cents':usd(o['incremental_arr_cents']),'probability':f"{o['probability']*100:.0f}%"} for o in opp]).rename(columns={'incremental_arr_cents':'Incremental ARR'}),hide_index=True,width='stretch')
+    if opp:
+        with st.expander('Qualify expansion opportunity'):
+            choices=rows(db,"select * from opportunity where account_id=? and stage not in ('won','lost')",(a,))
+            if choices:
+                oid=st.selectbox('Opportunity',[o['id'] for o in choices],format_func=lambda i:next(o['type'] for o in choices if o['id']==i))
+                o=next(o for o in choices if o['id']==oid)
+                existing=db.execute('select * from commercial_review where account_id=? and opportunity_id=?',(a,oid)).fetchone()
+                with st.form('qualification-'+oid):
+                    stage=st.selectbox('Commercial stage',['identified','qualified','proposed','lost'],index=['identified','qualified','proposed','lost'].index(o['stage']))
+                    prob=st.slider('Expansion probability (%)',0,100,round(o['probability']*100))
+                    need=st.text_input('Validated customer need',value=existing['need'] if existing else '')
+                    sponsor=st.text_input('Named sponsor / decision owner',value=existing['sponsor'] if existing else '')
+                    budget=st.text_input('Budget and procurement timing',value=existing['budget'] if existing else '')
+                    step=st.text_input('Next step or loss rationale',value=existing['next_step'] if existing else '')
+                    if st.form_submit_button('Record qualification'):
+                        try:qualify(db,a,oid,stage,prob/100,need,sponsor,budget,step)
+                        except ValueError as exc:st.error(str(exc))
+                        else:st.rerun()
+                st.caption('Pipeline is potential ARR, not booked revenue. Qualification is customer-validated and probability remains an assumption.')
     st.subheader('Executive QBR export')
     report=brief(db,a)+f"\n## Value scenario\nBaseline {before} h/mo; scenario {after} h/mo; hourly cost {dollar(rate)}. Annual productivity value {dollar(v['benefit'])}; first-year cost {dollar(v['cost'])}; ROI {v['roi']:.1f}%. Synthetic estimate, not realised cash. Forecast assumption {x['probability']:.0%}.\n"
     st.download_button('Download printable executive QBR (.html)',qbr_html(db,a,(before,after,rate,fee,impl)),file_name=f'{a}_Executive_QBR.html',mime='text/html',type='primary')

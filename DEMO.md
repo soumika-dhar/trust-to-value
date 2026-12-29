@@ -27,3 +27,9 @@ An independently built, fictional customer operating environment for a GRC SaaS 
 
 ## Metrics and limits
 The historical time-to-first-value is a deliberately seeded onboarding interval, not a real benchmark. The demo clock stays at 12 January 2027 and is independent of the intended publication date. Re-evaluations operate on fixtures and sessions reset. Financial assumptions use USD and simple annualised effort; exclude avoided breach costs, productivity conversion, taxes and discounting. Evidence digests are provenance aids, not tamper-proof security controls.
+
+## Optional interview deep dives — escalation and commercial decisions
+
+- In Technical assurance → Support escalation, acknowledge CloudMesh's missed initial update deadline, document diagnostic evidence, and attempt verification before recovery. The system rejects early verification. Restore the AWS evidence, verify, and record customer confirmation. Explain STS AssumeRole, IAM permission policies versus trust policies, ExternalId, SCPs, CloudTrail and correlation IDs. This is a synthetic diagnostic checklist, not a real incident.
+- In Risks & suppliers, review the linked evidence gap and attempt closure before task reviewer closure. Record an accountable residual score and treatment only after reviewing the evidence, not because an automated check passed.
+- In Value & renewals, switch to Axiom AI or NexaPay. Qualify an expansion using customer-confirmed need, sponsor, budget/timing, and next step; do not confuse weighted pipeline with contracted ARR.

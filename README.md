@@ -41,3 +41,14 @@ See [Architecture and methodology](BLUEPRINT.md) for data model, control logic, 
 The Success plans workspace includes historical onboarding, a synthetic time-to-first-value metric, and a gated 90-day mutual action plan. A milestone can only be signed off after predecessor completion, an explicit customer confirmation note, and (for the assurance and outcome milestones) the corresponding live demo data gate. CloudMesh's dates accelerate its plan before the fixed renewal. Blockers and sign-offs are audit-logged. The printable HTML executive QBR combines the selected account's current controls, recorded outcome, separate editable value assumptions, renewal rationale and open milestone owners. Save the HTML locally, open it in a browser, and print to PDF if desired.
 
 See [DEMO.md](DEMO.md) for the live interview walkthrough and boundary of the simulation.
+
+### Release 0.3: operational escalation and commercial governance
+
+- CloudMesh's P2 support ticket moves through acknowledged → diagnosed → verified → resolved. Verification requires recovery of the simulated connector and fresh passing AWS checks; customer acknowledgement is separately documented. The fixed initial SLA deadline is a scenario input, not a production timer.
+- Risk owners document residual risk, treatment and decision rationale. Closure of a linked risk requires both passing evidence and reviewer-closed remediation.
+- Expansion qualification records customer need, sponsor, budget/timing and next step, then an explicit probability. Closed-lost pipeline is excluded; this demo cannot book revenue.
+- The executive review now includes support and risk decisions in addition to assurance exceptions and mutual milestones.
+
+## Streamlit Community Cloud deployment
+
+Use the GitHub repository, branch `main`, entry point `app.py` and Python 3.12. No secrets are required. The app uses a session-local SQLite database with synthetic fixtures, so concurrent visitors cannot alter one another's decisions. A refresh/new session may start a new simulation. Do not enter actual customer or personal information.
