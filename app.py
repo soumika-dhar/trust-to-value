@@ -39,6 +39,7 @@ h2{font-size:1.35rem!important;letter-spacing:-.4px;padding-top:.2em!important}
 h3{font-size:1rem!important}
 p{color:#43536B}
 .stButton>button,.stDownloadButton>button{border-radius:8px;font-weight:600}
+button[kind="primary"],button[kind="primary"] p,button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primary"] p,button[data-testid="stBaseButton-primaryFormSubmit"] p,button[data-testid="stBaseButton-primaryDownload"] p{color:#FFFFFF!important}
 [data-testid=stDataFrame]{border-radius:9px}
 .brand{display:flex;align-items:center;justify-content:space-between;background:#15243B;color:white;padding:19px 23px;border-radius:11px}
 .brand-left{display:flex;align-items:center;gap:13px}
@@ -83,10 +84,19 @@ def metrics(values):
 def chart(fig,height=260):
     fig.update_layout(height=height,margin=dict(l=10,r=10,t=12,b=18),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(family='Arial',size=12,color='#54657A'),showlegend=False)
     st.plotly_chart(fig,width='stretch',config={'displayModeBar':False})
-def go_page(page):
+def go_page(page,customer=None):
     st.session_state.nav=page
+    if customer:
+        st.session_state.selected_account=customer
+        if 'account_picker' in st.session_state:st.session_state.account_picker=customer
+def store_account():
+    st.session_state.selected_account=st.session_state.account_picker
 def select_account():
-    a=st.selectbox("Customer account", [a['id'] for a in accounts(db)], format_func=lambda x:account(db,x)['name'],key='selected_account')
+    ids=[a['id'] for a in accounts(db)]
+    current=st.session_state.selected_account
+    # Keep the canonical selection independent of Streamlit's conditional widget cleanup.
+    a=st.selectbox("Customer account",ids,index=ids.index(current),format_func=lambda x:account(db,x)['name'],key='account_picker',on_change=store_account)
+    st.session_state.selected_account=a
     return a,account(db,a)
 def banner(a):
     acc=account(db,a); h,s,m,flag=health(db,a)
@@ -104,6 +114,7 @@ if nav=='Portfolio':
         st.markdown('<div class="alert"><b>PRIORITY ACCOUNT</b><p><strong>CloudMesh</strong> · AWS connector AccessDenied · 45 days until renewal · review evidence gaps and commercial impact.</p></div>',unsafe_allow_html=True)
     else:
         st.info('CloudMesh AWS connection recovered in this simulation. Independent failed controls and commercial risk still require review.')
+    st.button('Run guided CloudMesh recovery',type='primary',on_click=go_page,args=('Scenario lab','CLM'))
     left,right=st.columns([2.25,1],gap='medium')
     with left:
         st.subheader('Book of business')
@@ -293,7 +304,7 @@ elif nav=='Success plans':
                 if m['evidence_note'] and m['id'] not in ('M01','M02','M03'):st.write(m['title']+' — '+m['evidence_note'])
     st.subheader('Customer outcomes')
     goal=one(db,'select * from success_goal where account_id=? and id=?',(a,'G01'))
-    with st.form('goal'):
+    with st.form('goal-'+a):
         actual=st.number_input('Current manual compliance effort, hrs/month',min_value=0.0,max_value=1000.0,value=float(goal['actual']))
         st.caption(f"Baseline {goal['baseline']} h/month · Target {goal['target']} h/month · Due {goal['due_date']}. Record a synthetic measurement.")
         if st.form_submit_button('Record measured outcome'):
@@ -305,7 +316,7 @@ elif nav=='Success plans':
     st.subheader('Stakeholder map')
     ss=rows(db,'select * from stakeholder where account_id=?',(a,))
     book(['Stakeholder','Role','Sentiment','Last contact'],[[esc(x['name']),esc(x['role']),status_html(x['sentiment']),esc(x['last_contact'])] for x in ss])
-    with st.form('engagement'):
+    with st.form('engagement-'+a):
         who=st.selectbox('Contact',ss,format_func=lambda x:x['role'])
         summary=st.text_area('Meeting outcome',max_chars=600)
         nxt=st.text_input('Agreed next action',max_chars=250)
@@ -341,7 +352,7 @@ elif nav=='Value & renewals':
         st.caption('Illustrative labour productivity value, not proven cash savings. No assumed risk monetisation or revenue unlocked. Payback assumes cost upfront.')
     st.subheader('Renewal and expansion')
     x=one(db,"select * from renewal where account_id=? and outcome='forecast'",(a,))
-    with st.form('renewal'):
+    with st.form('renewal-'+a):
         prob=st.slider('Renewal probability — editable scenario assumption',0,100,int(x['probability']*100))
         rationale=st.text_input('Forecast rationale',x['forecast_note'] or '',max_chars=250)
         if st.form_submit_button('Update forecast assumption'):
@@ -403,7 +414,7 @@ elif nav=='Governance':
     st.subheader('Customer feedback')
     records=rows(db,'select type,description,consent,status from advocacy_feedback where account_id=?',(a,))
     st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch')
-    with st.form('feedback'):
+    with st.form('feedback-'+a):
         feedback=st.text_area('Customer feedback / advocacy idea',max_chars=400)
         typ=st.selectbox('Type',['product_feedback','review','case_study','testimonial'])
         consent=st.checkbox('Customer consent explicitly recorded (simulation)')
@@ -454,7 +465,7 @@ elif nav=='Scenario lab':
     handoff=brief(db,a)+"\n## CSM enablement checklist\n- Confirm stakeholder and account objective.\n- Inspect connector status, evidence timestamp and rule evaluation.\n- Separate stale checks from explicit failures.\n- Assign technical remediation owner and customer communication owner.\n- Set next update time and review unresolved risk.\n- Re-evaluate evidence; reviewer confirms task closure.\n- Validate adoption and value outcomes before adjusting renewal forecast.\n"
     with st.expander('View repeatable technical CSM runbook'):st.markdown(handoff)
     st.download_button('Download mentor handoff checklist',handoff,file_name='CloudMesh_CSM_Handoff.md',mime='text/markdown')
-    st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals',))
+    st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals','CLM'))
 st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Fictional data / no live integrations / not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
