@@ -57,3 +57,6 @@ Use the GitHub repository, branch `main`, entry point `app.py` and Python 3.12. 
 The public console now includes a dedicated **Technical assurance → Framework crosswalk** with scoped SOC 2, ISO/IEC 27001:2022, GDPR and ISO/IEC 42001:2023 references, live-updating synthetic control states and CSV export. These are selected educational relationships, not complete or authoritative compliance mappings.
 The **AWS SDK integration** tab documents three real read-only checks. See [AWS integration setup](AWS_INTEGRATION.md) for local authenticated use; no credentials are required or accepted on the public demo. The collector and public dataset are separate, and real AWS access is not yet validated.
 A persistent account selector and visible release number remove conditional selection ambiguity.
+
+## Release 0.5 — public interactive AWS SDK lab
+Run offline healthy, configuration-drift, permission-denied, expired-credential and empty-inventory scenarios under Technical assurance → AWS SDK integration. Four individual service views (STS, S3, RDS, CloudTrail) expose read-only actions, synthetic API responses, evaluation, and CSM follow-up. Uses boto3 + botocore Stubber with no actual cloud calls. The separately authorized local collector remains available; real AWS connectivity has not been tested.

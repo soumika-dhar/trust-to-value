@@ -95,7 +95,7 @@ def banner(a):
     acc=account(db,a); h,s,m,flag=health(db,a)
     st.markdown(f'<div class="account-banner"><h2>{esc(acc["name"])} &nbsp; {status_html(s)}</h2><p>{esc(acc["sector"])} · {esc(acc["segment"])} · {esc(acc["objective"])}</p></div>',unsafe_allow_html=True)
     metrics([('Annual contract',usd(acc['arr_cents']),None),('Account health',f'{h:.1f}/100',None),('Control readiness',f'{m["Readiness"]:.1f}% ',None),('Days to renewal',str((date.fromisoformat(acc['renewal_date'])-ASOF).days),None)])
-st.markdown('<div class="brand"><div class="brand-left"><div class="glyph">◆</div><div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.4</div></div>',unsafe_allow_html=True)
+st.markdown('<div class="brand"><div class="brand-left"><div class="glyph">◆</div><div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.5</div></div>',unsafe_allow_html=True)
 def sync_nav():
     if st.session_state.nav=='Scenario lab':st.session_state.selected_account='CLM'
 nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
@@ -103,7 +103,7 @@ ids=[x['id'] for x in accounts(db)]
 # Always rendered, with one canonical key. Navigation never destroys the selected account.
 st.selectbox("Customer account",ids,format_func=lambda x:account(db,x)['name'],key='selected_account',
              disabled=nav=='Scenario lab',help='The guided scenario is fixed to CloudMesh.')
-st.caption('Release 0.4 · Synthetic portfolio snapshot: 12 Jan 2027 · Framework crosswalk + AWS SDK collector')
+st.caption('Release 0.5 · Synthetic portfolio snapshot: 12 Jan 2027 · Framework crosswalk + interactive AWS SDK lab')
 if nav=='Portfolio':
     heading('Portfolio overview','Monitor your customer book, renewal exposure, adoption and technical health.','Customer intelligence')
     p=portfolio(db); co=cohort(db)
@@ -279,28 +279,77 @@ elif nav=='Technical assurance':
             st.download_button('Export crosswalk (.csv)',pd.DataFrame(mapped).to_csv(index=False),file_name=f'{a}_framework_crosswalk.csv',mime='text/csv')
             st.caption('Passing technical evidence supports only the selected predicate, not fulfillment of the mapped criterion.')
     with tabs[6]:
-        st.subheader('Read-only AWS evidence collector')
-        st.info('Public demo: synthetic customer data only. A real AWS SDK collector is available locally for an authorized AWS account; it does not modify cloud resources.')
-        st.markdown('[Setup, IAM permissions and scope](https://github.com/soumika-dhar/trust-to-value/blob/main/AWS_INTEGRATION.md)')
         from aws_evidence import CHECKS
-        st.dataframe(pd.DataFrame([{'Control':k,'Check':v[0],'Coverage and limitation':v[1]} for k,v in CHECKS.items()]),hide_index=True,width='stretch')
-        st.code('pip install -r requirements-aws.txt\npython aws_evidence.py --profile YOUR_AUTHORIZED_PROFILE --region ap-south-1',language='bash')
+        from aws_lab import SCENARIOS, SERVICES, OPERATIONS, NEXT_ACTION, run_demo
+        st.subheader('AWS evidence scan lab')
+        st.info('Interactive offline SDK lab. Every AWS response is synthetic; the same read-only boto3 collector runs through SDK Stubber. No real AWS credentials or network calls.')
+        st.markdown('**STS → S3 / RDS / CloudTrail → rule evaluation → evidence review**')
+        setup, region_col=st.columns([2,1])
+        with setup:
+            scenario=st.selectbox('Scan scenario',list(SCENARIOS),key='aws_lab_scenario')
+            st.caption(SCENARIOS[scenario])
+        with region_col:
+            region=st.selectbox('Demo AWS region',['ap-south-1','us-east-1','us-west-2','eu-west-1'],key='aws_lab_region')
+        if st.button('Run AWS scan (simulation)',type='primary',key='run_aws_lab'):
+            try:st.session_state.aws_lab_report=run_demo(scenario,region)
+            except Exception as exc:
+                st.session_state.pop('aws_lab_report',None)
+                st.error('Offline scan could not complete: '+type(exc).__name__)
+        if 'aws_lab_report' in st.session_state:
+            report=st.session_state.aws_lab_report
+            if report['scenario']!=scenario or report['region']!=region:
+                st.warning('Scenario or region changed. Run a new scan to refresh these results.')
+            checks={x['control']:x for x in report['checks']}
+            st.caption(f"Last offline scan · {report['scenario']} · {report['region']} · {report['collected_at']}")
+            metrics([('Checks evaluated',str(len(checks)),None),('Pass',str(sum(x['status']=='pass' for x in checks.values())),None),('Fail',str(sum(x['status']=='fail' for x in checks.values())),None),('Unknown',str(sum(x['status']=='unknown' for x in checks.values())),None)])
+            st.subheader('Service results')
+            book(['AWS service','Read-only IAM action','Result','Observation'],[[esc(SERVICES[cid]),esc(', '.join(OPERATIONS[cid])),status_html(x['status']),esc(x['observation'])] for cid,x in checks.items()])
+        else:
+            report=None
+            st.caption('Choose a scenario, then run the scan. All four services can also be inspected below before running.')
+        st.subheader('Inspect individual AWS services')
+        service_tabs=st.tabs(['AWS STS','Amazon S3','Amazon RDS','AWS CloudTrail'])
+        for tab,cid in zip(service_tabs,SERVICES):
+            with tab:
+                st.markdown('**'+CHECKS[cid][0]+'**')
+                st.code('\n'.join(OPERATIONS[cid]),language='text')
+                st.caption(CHECKS[cid][1])
+                if report:
+                    result=next(x for x in report['checks'] if x['control']==cid)
+                    st.markdown(status_html(result['status'])+' &nbsp; '+esc(result['observation']),unsafe_allow_html=True)
+                    fixtures=report['synthetic_api_responses'][cid]
+                    if fixtures:
+                        with st.expander('Inspect synthetic AWS API response',expanded=True):
+                            st.json(fixtures)
+                    else:st.info('No service call was attempted because STS identity verification did not succeed.')
+                    if result['status']!='pass':
+                        st.markdown('**CSM next action**')
+                        st.write(NEXT_ACTION[cid])
+                    else:st.caption('Passing this predicate is not proof of full compliance; confirm scope and independent evidence.')
+                else:st.info('Run the offline scan to see this service’s evaluated result and synthetic API response.')
+        if report:
+            st.download_button('Download synthetic AWS scan report (.json)',json.dumps(report,indent=2),file_name='synthetic_aws_scan.json',mime='application/json')
+            st.caption('Offline results do not overwrite customer evidence, readiness, or renewal forecasts. The CloudMesh scenario separately demonstrates synthetic control recovery and reviewer approval.')
+            st.button('Open guided CloudMesh recovery',on_click=go_page,args=('Scenario lab','CLM'),key='aws_lab_to_scenario')
+        with st.expander('Real AWS setup (authorized local execution only)'):
+            st.markdown('[Setup, IAM permissions and scope](https://github.com/soumika-dhar/trust-to-value/blob/main/AWS_INTEGRATION.md)')
+            st.code('pip install -r requirements-aws.txt\npython aws_evidence.py --profile YOUR_AUTHORIZED_PROFILE --region ap-south-1',language='bash')
+            st.caption('This public app never accepts AWS credentials. Live access requires a locally configured authorized AWS profile.')
         if os.environ.get('TTV_ENABLE_LOCAL_AWS')=='1':
             st.warning('Local operator mode only. Never enable this on a public deployment.')
-            region=st.selectbox('AWS region',['ap-south-1','us-east-1','us-west-2','eu-west-1'])
+            live_region=st.selectbox('Authorized AWS region',['ap-south-1','us-east-1','us-west-2','eu-west-1'],key='live_aws_region')
             if st.button('Collect authorized AWS evidence'):
                 try:
                     import boto3
                     from aws_evidence import collect
-                    st.session_state.aws_report=collect(boto3.Session(),region)
+                    st.session_state.aws_report=collect(boto3.Session(),live_region)
                 except Exception as exc:
                     st.error('Collector unavailable: '+type(exc).__name__)
             if 'aws_report' in st.session_state:
-                report=st.session_state.aws_report
-                st.caption('Collected '+report['collected_at']+' · '+report['region']+' · Separate from demo readiness')
-                st.dataframe(pd.DataFrame(report['checks']),hide_index=True,width='stretch')
-                st.download_button('Export AWS observation report',json.dumps(report,indent=2),file_name='aws_observations.json',mime='application/json')
-        else:st.caption('Live SDK mode is disabled here. No credentials, API calls or real infrastructure are required to explore the public demo.')
+                live_report=st.session_state.aws_report
+                st.caption('Collected '+live_report['collected_at']+' · '+live_report['region']+' · Separate from demo readiness')
+                st.dataframe(pd.DataFrame(live_report['checks']),hide_index=True,width='stretch')
+                st.download_button('Export AWS observation report',json.dumps(live_report,indent=2),file_name='aws_observations.json',mime='application/json')
 
 elif nav=='Success plans':
     heading('Success plans','Align adoption and customer outcomes with stakeholder engagement.','Customer lifecycle')
@@ -509,7 +558,7 @@ elif nav=='Scenario lab':
     with st.expander('View repeatable technical CSM runbook'):st.markdown(handoff)
     st.download_button('Download mentor handoff checklist',handoff,file_name='CloudMesh_CSM_Handoff.md',mime='text/markdown')
     st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals','CLM'))
-st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · AWS SDK local only · v0.4 · not an audit opinion</span></div>',unsafe_allow_html=True)
+st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.5 · not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
     st.session_state.db=connect()

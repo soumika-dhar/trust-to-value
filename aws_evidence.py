@@ -4,12 +4,13 @@ import json
 from datetime import datetime, timezone
 
 CHECKS = {
+    'STS': ('Caller identity verification', 'Confirms credentials identify an AWS principal; does not prove IAM authorization or MFA'),
     'C02': ('Account-level S3 public access block', 'All four account-level flags true; bucket/access-point policies not inspected'),
     'C03': ('RDS instance storage encryption', 'All enumerated RDS DB instances encrypted in one selected region; clusters/backups not separately checked'),
     'C05': ('CloudTrail logging', 'At least one visible multi-region trail actively logging; selectors, log integrity and delivery not checked'),
 }
 
-def collect(session, region):
+def collect(session, region, *, source="AWS SDK read-only API"):
     from botocore.config import Config
     from botocore.exceptions import ClientError, BotoCoreError
     config = Config(connect_timeout=5, read_timeout=10, retries={'max_attempts':2,'mode':'standard'})
@@ -23,8 +24,16 @@ def collect(session, region):
         except BotoCoreError as e:
             status, detail = 'unknown', type(e).__name__
         return {'control':cid,'check':CHECKS[cid][0], 'scope':CHECKS[cid][1],'status':status,'observation':detail}
+    account = None
+    def identity():
+        nonlocal account
+        response=client('sts').get_caller_identity()
+        account=response.get('Account')
+        if not isinstance(account,str) or len(account)!=12 or not account.isdigit():
+            account=None
+            return 'unknown','Invalid or missing account identity'
+        return 'pass','Caller identity resolved; account identifier redacted'
     def s3():
-        account = client('sts').get_caller_identity()['Account']
         try:
             flags=client('s3control').get_public_access_block(AccountId=account)['PublicAccessBlockConfiguration']
         except ClientError as e:
@@ -53,9 +62,16 @@ def collect(session, region):
             if type(status.get('IsLogging')) is not bool:return 'unknown','Incomplete trail status'
             active+=int(status['IsLogging'])
         return ('pass' if active else 'fail',f'{active}/{len(eligible)} visible multi-region trails actively logging')
-    return {'schema_version':1,'source':'AWS SDK read-only API','region':region,
-            'collected_at':datetime.now(timezone.utc).isoformat(),
-            'checks':[observe('C02',s3),observe('C03',rds),observe('C05',trail)]}
+    resolved=observe('STS',identity)
+    checks=[resolved]
+    if resolved['status']=='pass':
+        checks.extend([observe('C02',s3),observe('C03',rds),observe('C05',trail)])
+    else:
+        checks.extend({'control':cid,'check':CHECKS[cid][0],'scope':CHECKS[cid][1],
+                       'status':'unknown','observation':'Not attempted: caller identity could not be verified'}
+                      for cid in ('C02','C03','C05'))
+    return {'schema_version':2,'source':source,'region':region,
+            'collected_at':datetime.now(timezone.utc).isoformat(),'checks':checks}
 
 def main():
     import boto3

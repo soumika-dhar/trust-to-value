@@ -3,6 +3,7 @@ from botocore.exceptions import ClientError
 from framework_mapping import mapped_controls, SOC, ISO, GDPR
 from core import connect, recover_aws
 from aws_evidence import collect
+from aws_lab import SCENARIOS, run_demo
 
 class MockAWS:
     def __init__(self, denied=False, empty=False):
@@ -31,9 +32,25 @@ class Integrations(unittest.TestCase):
         self.assertEqual(mapped_controls(db,'CLM',SOC)[1]['Selected check'],'pass')
     def test_sdk_observations(self):
         report=collect(MockAWS(),'ap-south-1')
-        self.assertEqual([x['status'] for x in report['checks']],['pass','fail','pass'])
+        self.assertEqual([x['status'] for x in report['checks']],['pass','pass','fail','pass'])
         self.assertNotIn('123456789012',str(report))
         self.assertNotIn('arn:private',str(report))
     def test_unknown_not_pass(self):
         report=collect(MockAWS(denied=True,empty=True),'ap-south-1')
-        self.assertEqual([x['status'] for x in report['checks']],['unknown','unknown','pass'])
+        self.assertEqual([x['status'] for x in report['checks']],['pass','unknown','unknown','pass'])
+
+    def test_offline_sdk_scenarios(self):
+        expected={
+          'Healthy baseline':['pass','pass','pass','pass'],
+          'Configuration drift':['pass','fail','fail','fail'],
+          'Permission denied':['pass','unknown','pass','pass'],
+          'Expired credentials':['unknown','unknown','unknown','unknown'],
+          'Empty RDS inventory':['pass','pass','unknown','pass']}
+        for scenario, statuses in expected.items():
+            report=run_demo(scenario,'ap-south-1')
+            self.assertEqual([x['status'] for x in report['checks']],statuses)
+            self.assertTrue(report['source'].startswith('SYNTHETIC'))
+        report=run_demo('Expired credentials','ap-south-1')
+        self.assertEqual(report['synthetic_api_responses']['C02'],[])
+        self.assertEqual(report['synthetic_api_responses']['C03'],[])
+        self.assertEqual(report['synthetic_api_responses']['C05'],[])
