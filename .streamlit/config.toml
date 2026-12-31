@@ -4,6 +4,9 @@ backgroundColor="#F5F6F8"
 secondaryBackgroundColor="#FFFFFF"
 textColor="#142135"
 font="sans serif"
+baseFontSize=19
+dataframeHeaderTextColor="#334764"
+dataframeBorderColor="#DCE4F0"
 [server]
 headless=true
 [browser]

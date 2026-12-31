@@ -1,5 +1,6 @@
 from __future__ import annotations
 import html, json, os
+from ui_theme import STYLE, header, FLOW, PAUSE
 from framework_mapping import SOURCES, MAP, AI_MAP, mapped_controls, SOC, ISO, GDPR, AI
 import streamlit as st
 import pandas as pd
@@ -15,58 +16,7 @@ initialize(db)
 initialize_ops(db)
 if 'nav' not in st.session_state:st.session_state.nav='Portfolio'
 if 'selected_account' not in st.session_state:st.session_state.selected_account='CLM'
-st.markdown("""
-<style>
-:root{--navy:#15243B;--ink:#16253E;--blue:#2448CF;--muted:#69768A;--line:#E1E5EC;--paper:#FFFFFF;}
-[data-testid=stHeader]{background:#F5F6F8;height:0px;visibility:hidden}
-[data-testid=stToolbar]{display:none}
-.block-container{max-width:1500px;padding:1.35rem 2.6rem 3rem}
-[data-testid=stSidebar]{display:none}
-[data-testid=stMetric]{background:white;border:1px solid var(--line);border-radius:12px;padding:18px 19px;min-height:112px}
-[data-testid=stMetricLabel]{color:#566579;font-size:12px;font-weight:600}
-[data-testid=stMetricValue]{font-weight:650;letter-spacing:-1.3px;color:var(--ink)}
-[data-testid=stVerticalBlockBorderWrapper]{border-color:var(--line)!important;background:white;border-radius:12px}
-[data-testid=stRadio] label{font-size:14px;font-weight:600}
-[data-testid=stRadio] [role=radiogroup]{gap:.65rem}
-.st-key-nav [role=radiogroup]{gap:5px;flex-wrap:wrap;border-bottom:1px solid #DDE3EC;padding-bottom:6px}
-.st-key-nav [role=radiogroup] label{border-radius:7px;padding:8px 12px!important;margin:0!important}
-.st-key-nav [role=radiogroup] label:has(input:checked){background:#E6EBFF;color:#2348CF}
-.st-key-nav [role=radiogroup] label>div:first-child{display:none}
-.st-key-nav [role=radiogroup] label:hover{background:#E8EDF5}
-.nav-rule{height:1px;background:#DDE3EC;margin:0}
-
-h1{font-size:2.25rem!important;letter-spacing:-1.2px;font-weight:750!important;padding:0!important}
-h2{font-size:1.35rem!important;letter-spacing:-.4px;padding-top:.2em!important}
-h3{font-size:1rem!important}
-[data-testid="stMarkdownContainer"] > p{color:inherit}
-.stButton>button,.stDownloadButton>button{border-radius:8px;font-weight:600}
-button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseButton-primary"],button[data-testid^="stBaseButton-primary"] *{color:#FFFFFF!important}
-[data-testid=stDataFrame]{border-radius:9px}
-.brand{display:flex;align-items:center;justify-content:space-between;background:#15243B;color:white;padding:19px 23px;border-radius:11px}
-.brand-left{display:flex;align-items:center;gap:13px}
-.glyph{width:35px;height:35px;display:grid;place-items:center;background:#4269F4;border-radius:8px;font-size:22px;color:white;font-weight:700}
-.brandname{font-size:20px;font-weight:710;letter-spacing:-.6px;line-height:1.12}.brandname small{display:block;font-size:10px;letter-spacing:1.9px;color:#A4B5D0;font-weight:550;margin-top:5px}
-.brand-right{font-size:12px;text-align:right;color:#B9C6D8}.brand-right b{display:block;color:white;font-size:13px;font-weight:600}
-.kicker{color:#2448CF;font-weight:700;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:0}
-.subhead{color:#64748B;font-size:14px;margin-top:3px}
-.alert{background:#FFF4E8;border:1px solid #F2D3A7;border-left:4px solid #C9841C;padding:15px 18px;border-radius:8px;display:flex;gap:16px;align-items:center}
-.alert b{color:#8F5610;font-size:13px}.alert p{font-size:13px;margin:3px 0 0;color:#604C35}
-.status{border-radius:5px;padding:5px 8px;font-weight:650;font-size:11px;white-space:nowrap}.risk{color:#9B411B;background:#FBEDE3}.watch{color:#805F12;background:#FFF4CC}.good{color:#166847;background:#E3F4EA}.unknown{color:#515F74;background:#E9EDF3}
-.tablewrap{background:white;border:1px solid #E1E5EC;border-radius:11px;overflow:auto}
-.book{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
-.book th{background:#F8F9FC;text-align:left;color:#677488;font-size:11px;font-weight:650;padding:12px 13px;letter-spacing:.1px}
-.book td{padding:13px;border-top:1px solid #EBEEF3;color:#23334C}.book td:first-child{font-weight:700}
-.book small{display:block;font-size:10px;color:#8390A3;font-weight:400;margin-top:3px}
-.bar{height:6px;background:#E8ECF2;border-radius:3px;width:85px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:7px}.bar i{display:block;height:100%;background:#3155DB;border-radius:3px}
-.section-label{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:#64748B;font-weight:700;margin-bottom:8px}
-.account-banner{border:1px solid #DCE2ED;padding:19px 21px;border-radius:10px;background:linear-gradient(102deg,#FFFFFF 0%,#F0F4FF 100%)}
-.account-banner h2{font-size:24px!important;margin:0}.account-banner p{margin:6px 0 0;color:#52617B;font-size:14px}
-.note{font-size:11px;color:#758196;line-height:1.55}
-.step{border:1px solid #E0E5EF;background:white;padding:13px 14px;border-radius:8px;margin:8px 0}
-.step b{font-size:13px;color:#1C2E4C}.step p{margin:.2rem 0 0;font-size:12px;color:#64748B}
-.footer{border-top:1px solid #DDE3EC;color:#768297;font-size:11px;margin-top:24px;padding-top:12px;display:flex;justify-content:space-between}
-@media(max-width:800px){.block-container{padding:1rem}.brand-right{display:none}.book td,.book th{padding:10px}.brandname{font-size:17px}}
-</style>""",unsafe_allow_html=True)
+st.markdown(STYLE,unsafe_allow_html=True)
 def esc(v):return html.escape(str(v))
 def usd(c):return f"${c/100:,.0f}"
 def dollar(v):return f"-${abs(v):,.0f}" if v<0 else f"${v:,.0f}"
@@ -83,11 +33,14 @@ def metrics(values):
     for col,(label,val,delta) in zip(st.columns(len(values)),values):
         col.metric(label,val,delta=delta)
 def chart(fig,height=260):
-    fig.update_layout(height=height,margin=dict(l=10,r=10,t=12,b=18),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(family='Arial',size=12,color='#54657A'),showlegend=False)
+    fig.update_layout(height=height,margin=dict(l=10,r=10,t=12,b=18),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',font=dict(family='Arial',size=16,color='#435873'),showlegend=False)
     st.plotly_chart(fig,width='stretch',config={'displayModeBar':False})
 def go_page(page,customer=None):
     st.session_state.nav=page
     if customer:st.session_state.selected_account=customer
+def go_tech(tab):
+    st.session_state.assurance_default=tab
+    go_page('Technical assurance')
 def select_account():
     a=st.session_state.selected_account
     return a,account(db,a)
@@ -95,7 +48,7 @@ def banner(a):
     acc=account(db,a); h,s,m,flag=health(db,a)
     st.markdown(f'<div class="account-banner"><h2>{esc(acc["name"])} &nbsp; {status_html(s)}</h2><p>{esc(acc["sector"])} · {esc(acc["segment"])} · {esc(acc["objective"])}</p></div>',unsafe_allow_html=True)
     metrics([('Annual contract',usd(acc['arr_cents']),None),('Account health',f'{h:.1f}/100',None),('Control readiness',f'{m["Readiness"]:.1f}% ',None),('Days to renewal',str((date.fromisoformat(acc['renewal_date'])-ASOF).days),None)])
-st.markdown('<div class="brand"><div class="brand-left"><div class="glyph">◆</div><div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.5</div></div>',unsafe_allow_html=True)
+st.markdown(header(),unsafe_allow_html=True)
 def sync_nav():
     if st.session_state.nav=='Scenario lab':st.session_state.selected_account='CLM'
 nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
@@ -103,7 +56,8 @@ ids=[x['id'] for x in accounts(db)]
 # Always rendered, with one canonical key. Navigation never destroys the selected account.
 st.selectbox("Customer account",ids,format_func=lambda x:account(db,x)['name'],key='selected_account',
              disabled=nav=='Scenario lab',help='The guided scenario is fixed to CloudMesh.')
-st.caption('Release 0.5 · Synthetic portfolio snapshot: 12 Jan 2027 · Framework crosswalk + interactive AWS SDK lab')
+if st.toggle('Pause decorative motion',key='pause_motion',help='Motion is also disabled when your device requests reduced motion.'):st.markdown(PAUSE,unsafe_allow_html=True)
+st.caption('Release 0.6 · Synthetic portfolio snapshot: 12 Jan 2027 · Interactive evidence and customer success workflows')
 if nav=='Portfolio':
     heading('Portfolio overview','Monitor your customer book, renewal exposure, adoption and technical health.','Customer intelligence')
     p=portfolio(db); co=cohort(db)
@@ -114,8 +68,12 @@ if nav=='Portfolio':
         st.markdown('<div class="alert"><b>PRIORITY ACCOUNT</b><p><strong>CloudMesh</strong> · AWS connector AccessDenied · 45 days until renewal · review evidence gaps and commercial impact.</p></div>',unsafe_allow_html=True)
     else:
         st.info('CloudMesh AWS connection recovered in this simulation. Independent failed controls and commercial risk still require review.')
-    st.button('Run guided CloudMesh recovery',type='primary',on_click=go_page,args=('Scenario lab','CLM'))
-    left,right=st.columns([2.25,1],gap='medium')
+    st.markdown(FLOW,unsafe_allow_html=True)
+    q1,q2,q3=st.columns(3)
+    with q1:st.button('Run guided CloudMesh recovery',type='primary',on_click=go_page,args=('Scenario lab','CLM'),width='stretch')
+    with q2:st.button('Run AWS evidence scan',on_click=go_tech,args=('AWS SDK integration',),width='stretch')
+    with q3:st.button('Explore framework crosswalk',on_click=go_tech,args=('Framework crosswalk',),width='stretch')
+    left,right=st.columns([2.4,1.25],gap='medium')
     with left:
         st.subheader('Book of business')
         status_filter=st.radio('Filter account status',['All','At risk','Watch','Healthy'],horizontal=True,label_visibility='collapsed')
@@ -127,10 +85,20 @@ if nav=='Portfolio':
         st.caption('Health is a weighted heuristic; commercial assumption, usage, engagement, goal progress and readiness contribute. Not a churn prediction.')
         st.button('Open technical assurance',width='stretch',on_click=go_page,args=('Technical assurance',))
     with right:
-        st.subheader('Revenue concentration')
+        st.subheader('Portfolio analytics')
+        mode=st.radio('Compare accounts by',['ARR','Health','Readiness'],horizontal=True,key='portfolio_chart_mode')
         colors=['#C78944' if a['status']=='At risk' else '#3155DB' for a in p]
-        fig=go.Figure(go.Bar(x=[a['arr_cents']/100/1000 for a in p][::-1],y=[a['name'] for a in p][::-1],orientation='h',marker_color=colors[::-1],text=[usd(a['arr_cents']) for a in p][::-1],textposition='auto',hovertemplate='%{y}: $%{x}k<extra></extra>'))
-        fig.update_xaxes(showgrid=True,gridcolor='#E8EBF0',ticksuffix='k',tickprefix='$');chart(fig,292)
+        if mode=='ARR':
+            vals=[a['arr_cents']/100/1000 for a in p]; labels=[usd(a['arr_cents']) for a in p]; fmt='$%{x:.0f}k'
+        elif mode=='Health':
+            vals=[a['health'] for a in p];labels=[f"{a['health']:.1f}/100" for a in p];fmt='%{x:.1f}/100'
+        else:
+            vals=[a['readiness'] for a in p];labels=[f"{a['readiness']:.1f}%" for a in p];fmt='%{x:.1f}%'
+        fig=go.Figure(go.Bar(x=vals[::-1],y=[a['name'] for a in p][::-1],orientation='h',marker_color=colors[::-1],text=labels[::-1],textposition='auto',textfont=dict(size=16),hovertemplate='%{y}: '+fmt+'<extra></extra>'))
+        if mode=='ARR':fig.update_xaxes(ticksuffix='k',tickprefix='$')
+        elif mode=='Readiness':fig.update_xaxes(ticksuffix='%',range=[0,105])
+        else:fig.update_xaxes(range=[0,105])
+        fig.update_xaxes(showgrid=True,gridcolor='#E8EBF0');chart(fig,335)
         opp=rows(db,"select * from opportunity where stage not in ('won','lost')")
         st.markdown(f'<div class="step"><b>Expansion pipeline · {usd(sum(o["incremental_arr_cents"] for o in opp))}</b><p>Weighted potential {usd(sum(o["incremental_arr_cents"]*o["probability"] for o in opp))} · not booked revenue</p></div>',unsafe_allow_html=True)
     st.subheader('Portfolio operating OKRs')
@@ -150,7 +118,7 @@ if nav=='Portfolio':
 elif nav=='Technical assurance':
     heading('Technical assurance','Explore configuration evidence, integration status, control checks and remediation.','Assurance workspace')
     a,acc=select_account();banner(a)
-    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation','Framework crosswalk','AWS SDK integration'])
+    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation','Framework crosswalk','AWS SDK integration'],default=st.session_state.get('assurance_default','Control ledger'))
     with tabs[0]:
         c=controls(db,a); st.subheader('Selected control ledger')
         stat=st.selectbox('Filter by status',['All','pass','fail','stale','unknown','not_applicable'])
@@ -207,7 +175,7 @@ elif nav=='Technical assurance':
         risk=rows(db,'select * from risk where account_id=?',(a,))
         if risk:
             st.subheader('Risk register')
-            st.dataframe(pd.DataFrame([{'Risk':r['description'],'Inherent':r['inherent_likelihood']*r['inherent_impact'],'Residual':r['residual_likelihood']*r['residual_impact'] if r['residual_likelihood'] is not None else 'Unknown','Treatment':r['treatment'],'Owner':r['owner_id'],'Review':r['review_date']} for r in risk]),hide_index=True,width='stretch')
+            st.dataframe(pd.DataFrame([{'Risk':r['description'],'Inherent':r['inherent_likelihood']*r['inherent_impact'],'Residual':r['residual_likelihood']*r['residual_impact'] if r['residual_likelihood'] is not None else 'Unknown','Treatment':r['treatment'],'Owner':r['owner_id'],'Review':r['review_date']} for r in risk]),hide_index=True,width='stretch',row_height=42)
         else:st.info('No explicit risk register entry in the starter scenario. This is not proof of zero risk.')
         if risk:
             with st.form('risk-review-'+a):
@@ -226,7 +194,7 @@ elif nav=='Technical assurance':
                     else:st.rerun()
             st.caption('Residual scores are accountable human assessments, not automatic outputs of a control check. Closing a linked risk requires passing evidence and reviewer-closed remediation.')
         st.subheader('Third-party reviews')
-        st.dataframe(pd.DataFrame(rows(db,'select vendor_name,criticality,owner_id,due_date,decision from vendor_review where account_id=?',(a,))),hide_index=True,width='stretch')
+        st.dataframe(pd.DataFrame(rows(db,'select vendor_name,criticality,owner_id,due_date,decision from vendor_review where account_id=?',(a,))),hide_index=True,width='stretch',row_height=42)
 
     with tabs[4]:
         st.subheader('Customer escalation desk')
@@ -253,7 +221,7 @@ elif nav=='Technical assurance':
                         else:st.rerun()
                 if target=='verified':st.caption('Restore the AWS connector and validate control evidence before technical verification.')
             st.markdown('**Case activity**')
-            st.dataframe(pd.DataFrame(rows(db,"select occurred_at,action,detail_json from activity_log where account_id=? and object_id=? order by id",(a,issue['id']))),hide_index=True,width='stretch')
+            st.dataframe(pd.DataFrame(rows(db,"select occurred_at,action,detail_json from activity_log where account_id=? and object_id=? order by id",(a,issue['id']))),hide_index=True,width='stretch',row_height=42)
 
     with tabs[5]:
         st.subheader('Control-to-framework crosswalk')
@@ -265,9 +233,9 @@ elif nav=='Technical assurance':
         elif names[fw] not in scopes:st.info('Not currently in this fictional customer’s selected framework scope; shown for discovery only.')
         st.markdown(f'[Reference source]({SOURCES[fw]})')
         if fw==AI:
-            st.dataframe(pd.DataFrame(AI_MAP,columns=['Reference','Review topic','Additional evidence']),hide_index=True,width='stretch')
+            st.dataframe(pd.DataFrame(AI_MAP,columns=['Reference','Review topic','Additional evidence']),hide_index=True,width='stretch',row_height=42)
             systems=rows(db,'select id,name,status,impact_review_date,human_oversight from ai_system where account_id=?',(a,))
-            if systems:st.dataframe(pd.DataFrame(systems),hide_index=True,width='stretch')
+            if systems:st.dataframe(pd.DataFrame(systems),hide_index=True,width='stretch',row_height=42)
             else:st.info('No AI system inventoried for this account.')
             st.caption('AI governance needs management-system evidence and human review; technical cloud checks alone do not establish conformity.')
             st.button('Open AI governance',on_click=go_page,args=('Governance',))
@@ -275,7 +243,7 @@ elif nav=='Technical assurance':
             mapped=mapped_controls(db,a,fw)
             passed=sum(r['Selected check']=='pass' for r in mapped)
             metrics([('Mapped selected checks',str(len(mapped)),None),('Passing checks',str(passed),None),('Non-passing checks',str(len(mapped)-passed),None)])
-            st.dataframe(pd.DataFrame(mapped),hide_index=True,width='stretch')
+            st.dataframe(pd.DataFrame(mapped),hide_index=True,width='stretch',row_height=42)
             st.download_button('Export crosswalk (.csv)',pd.DataFrame(mapped).to_csv(index=False),file_name=f'{a}_framework_crosswalk.csv',mime='text/csv')
             st.caption('Passing technical evidence supports only the selected predicate, not fulfillment of the mapped criterion.')
     with tabs[6]:
@@ -348,7 +316,7 @@ elif nav=='Technical assurance':
             if 'aws_report' in st.session_state:
                 live_report=st.session_state.aws_report
                 st.caption('Collected '+live_report['collected_at']+' · '+live_report['region']+' · Separate from demo readiness')
-                st.dataframe(pd.DataFrame(live_report['checks']),hide_index=True,width='stretch')
+                st.dataframe(pd.DataFrame(live_report['checks']),hide_index=True,width='stretch',row_height=42)
                 st.download_button('Export AWS observation report',json.dumps(live_report,indent=2),file_name='aws_observations.json',mime='application/json')
 
 elif nav=='Success plans':
@@ -364,7 +332,7 @@ elif nav=='Success plans':
             ss=[x for x in u if x['period_start']==month]
             fig.add_bar(name=month[:7],x=[x['feature'].replace('_',' ').title() for x in ss],y=[x['events'] for x in ss],marker_color=color)
         fig.update_layout(barmode='group');fig.update_yaxes(gridcolor='#E6EAF0')
-        st.plotly_chart(fig.update_layout(height=280,margin=dict(l=10,r=10,t=12,b=12),legend=dict(orientation='h'),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)'),width='stretch',config={'displayModeBar':False})
+        st.plotly_chart(fig.update_layout(height=330,margin=dict(l=10,r=10,t=12,b=12),font=dict(size=16,color='#435873'),legend=dict(orientation='h'),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)'),width='stretch',config={'displayModeBar':False})
         low=min([x for x in u if x['period_start']=='2026-12-01'],key=lambda x:x['events']/x['target_events'])
         st.info(f"Adoption action: {low['feature'].replace('_',' ')} is the lowest target attainment ({low['events']}/{low['target_events']} events). Agree a targeted enablement session.")
     with r:
@@ -420,7 +388,7 @@ elif nav=='Success plans':
                     db.execute('update stakeholder set last_contact=? where account_id=? and id=?',(ASOF.isoformat(),a,who['id']))
                     log(db,a,'engagement_logged',who['id'],{'summary':summary,'next_action':nxt})
                 st.rerun()
-    st.dataframe(pd.DataFrame(rows(db,'select occurred_at,channel,summary,next_action from engagement where account_id=? order by occurred_at desc',(a,))),hide_index=True,width='stretch')
+    st.dataframe(pd.DataFrame(rows(db,'select occurred_at,channel,summary,next_action from engagement where account_id=? order by occurred_at desc',(a,))),hide_index=True,width='stretch',row_height=42)
 
 elif nav=='Value & renewals':
     heading('Value & renewals','Connect measured customer outcomes to an evidence-backed renewal narrative.','Commercial intelligence')
@@ -456,7 +424,7 @@ elif nav=='Value & renewals':
                 st.rerun()
     st.write(f'Weighted retained base ARR: **{usd(acc["arr_cents"]*x["probability"])}** · Separate from actual cohort metrics.')
     opp=rows(db,'select type,stage,incremental_arr_cents,probability,justification from opportunity where account_id=?',(a,))
-    if opp:st.dataframe(pd.DataFrame([{**o,'incremental_arr_cents':usd(o['incremental_arr_cents']),'probability':f"{o['probability']*100:.0f}%"} for o in opp]).rename(columns={'incremental_arr_cents':'Incremental ARR'}),hide_index=True,width='stretch')
+    if opp:st.dataframe(pd.DataFrame([{**o,'incremental_arr_cents':usd(o['incremental_arr_cents']),'probability':f"{o['probability']*100:.0f}%"} for o in opp]).rename(columns={'incremental_arr_cents':'Incremental ARR'}),hide_index=True,width='stretch',row_height=42)
     if opp:
         with st.expander('Qualify expansion opportunity'):
             choices=rows(db,"select * from opportunity where account_id=? and stage not in ('won','lost')",(a,))
@@ -505,7 +473,7 @@ elif nav=='Governance':
                         st.rerun()
     st.subheader('Customer feedback')
     records=rows(db,'select type,description,consent,status from advocacy_feedback where account_id=?',(a,))
-    st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch')
+    st.dataframe(pd.DataFrame(records),hide_index=True,width='stretch',row_height=42)
     with st.form('feedback-'+a):
         feedback=st.text_area('Customer feedback / advocacy idea',max_chars=400)
         typ=st.selectbox('Type',['product_feedback','review','case_study','testimonial'])
@@ -550,7 +518,7 @@ elif nav=='Scenario lab':
         st.caption('The account health score updates from actual scenario data, but forecast probability does not change automatically.')
     st.subheader('Decision log')
     events=rows(db,'select occurred_at,action,object_id,detail_json from activity_log where account_id=? order by id desc',(a,))
-    if events:st.dataframe(pd.DataFrame(events),hide_index=True,width='stretch')
+    if events:st.dataframe(pd.DataFrame(events),hide_index=True,width='stretch',row_height=42)
     else:st.caption('No CSM actions recorded yet. Start with the technical recovery.')
     st.download_button('Download scenario decision log',json.dumps(events,indent=2),file_name='CloudMesh_decisions.json')
     st.subheader('Mentor handoff')
@@ -558,7 +526,7 @@ elif nav=='Scenario lab':
     with st.expander('View repeatable technical CSM runbook'):st.markdown(handoff)
     st.download_button('Download mentor handoff checklist',handoff,file_name='CloudMesh_CSM_Handoff.md',mime='text/markdown')
     st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals','CLM'))
-st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.5 · not an audit opinion</span></div>',unsafe_allow_html=True)
+st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.6 · not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
     st.session_state.db=connect()

@@ -1,0 +1,105 @@
+"""Trust to Value visual system: legibility, restrained motion, responsive layouts."""
+STYLE = """
+<style>
+:root{--navy:#12243A;--ink:#16253E;--blue:#2448CF;--muted:#495C75;--line:#DCE4F0;--paper:#FFFFFF}
+[data-testid=stHeader]{background:#F5F7FB;height:0;visibility:hidden}
+[data-testid=stToolbar]{display:none}
+.block-container{max-width:1660px;padding:1.25rem 2.2rem 3rem}
+[data-testid=stSidebar]{display:none}
+[data-testid=stMetric]{background:#fff;border:1px solid var(--line);border-top:3px solid #5775E4;border-radius:14px;padding:18px 20px;min-height:125px;box-shadow:0 4px 16px #1b355409;transition:transform .18s ease,box-shadow .18s ease}
+[data-testid=stMetric]:hover{transform:translateY(-3px);box-shadow:0 8px 23px #223c6c14}
+[data-testid=stMetricLabel], [data-testid=stMetricLabel] p{color:#43536A;font-size:17px!important;font-weight:600;white-space:normal}
+[data-testid=stMetricValue]{font-size:clamp(26px,2.6vw,39px)!important;font-weight:720;letter-spacing:-1px;color:var(--ink)}
+[data-testid=stMetricDelta]{font-size:15px!important}
+[data-testid=stVerticalBlockBorderWrapper]{border-color:var(--line)!important;background:white;border-radius:14px}
+[data-testid=stRadio] label,[data-testid=stRadio] label p{font-size:17px!important;font-weight:600}
+[data-testid=stRadio] [role=radiogroup]{gap:.6rem}
+.st-key-nav [role=radiogroup]{gap:5px;flex-wrap:wrap;border-bottom:1px solid #DDE3EC;padding:4px 0 9px}
+.st-key-nav [role=radiogroup] label{border:1px solid transparent;border-radius:9px;padding:10px 13px!important;margin:0!important;transition:background .2s ease}
+.st-key-nav [role=radiogroup] label:has(input:checked){background:#DCE5FF;color:#183BA8;border-color:#BCCCF9}
+.st-key-nav [role=radiogroup] label:has(input:checked) p{color:#183BA8!important}
+.st-key-nav [role=radiogroup] label:hover{background:#E7EEF9}
+[data-testid=stMarkdownContainer] p,[data-testid=stMarkdownContainer] li{line-height:1.57}
+[data-testid=stCaptionContainer], [data-testid=stCaptionContainer] p{font-size:15px!important;line-height:1.55!important;color:#53647C!important}
+[data-testid=stWidgetLabel] p{font-size:17px!important;font-weight:600}
+[data-testid=stTabs] [role=tablist]{gap:4px;overflow-x:auto}
+[data-testid=stTabs] [role=tab]{padding:12px 15px;min-height:48px;white-space:nowrap}
+[data-testid=stTabs] [role=tab] p,[data-testid=stTabs] [role=tab]{font-size:16px!important;font-weight:600}
+[data-testid=stAlert] p{font-size:17px!important;line-height:1.5}
+[data-testid=stCode] pre,[data-testid=stCode] code{font-size:15px!important;line-height:1.55}
+[data-testid=stJson] pre,[data-testid=stJson] code{font-size:15px!important}
+h1{font-size:2.25rem!important;letter-spacing:-1.2px;font-weight:750!important;padding:0!important}
+h2{font-size:1.4rem!important;letter-spacing:-.4px;padding-top:.2em!important}
+h3{font-size:1.15rem!important}
+.stButton>button,.stDownloadButton>button,[data-testid=stFormSubmitButton] button{border-radius:10px;font-weight:650;min-height:46px;padding:.55em .85em;transition:box-shadow .18s ease,transform .18s ease}
+.stButton>button p,.stDownloadButton>button p,[data-testid=stFormSubmitButton] button p{font-size:16px!important}
+.stButton>button:hover,.stDownloadButton>button:hover{box-shadow:0 4px 14px #204ca226;transform:translateY(-1px)}
+button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseButton-primary"],button[data-testid^="stBaseButton-primary"] *{color:#FFFFFF!important}
+[data-testid=stDataFrame]{border-radius:10px}
+.brand{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(108deg,#12243a,#173666 75%,#1b4380);color:white;padding:23px 26px;border-radius:15px;min-height:106px}
+.brand:before{content:"";position:absolute;z-index:-1;inset:0;background-image:linear-gradient(#8aadff12 1px,transparent 1px),linear-gradient(90deg,#8aadff12 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.brand-left{display:flex;align-items:center;gap:15px;flex-shrink:0}
+.glyph{width:48px;height:48px;display:grid;place-items:center;background:linear-gradient(140deg,#668cff,#2448cf);border-radius:12px;font-size:30px;color:white;font-weight:700;box-shadow:0 0 25px #779dff40}
+.brandname{font-size:26px;font-weight:750;letter-spacing:-.8px;line-height:1.14}
+.brandname small{display:block;font-size:13px;letter-spacing:1.1px;color:#C4D4EF;font-weight:600;margin-top:6px}
+.brand-right{font-size:14px;text-align:right;color:#D1DDF0;flex-shrink:0}
+.brand-right b{display:block;color:white;font-size:17px;font-weight:650}
+.signal-lane{position:relative;flex:1;min-width:0;max-width:690px;height:58px;overflow:hidden;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.signal-track{display:flex;align-items:center;gap:14px;width:max-content;animation:trustTicker 26s linear infinite}
+.signal-group{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.signal-token{display:inline-flex;align-items:center;gap:8px;border:1px solid #8FB1FF60;background:#132B53B0;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:700;white-space:nowrap;color:#ECF3FF}
+.signal-token:before{content:"";height:8px;width:8px;border-radius:50%;background:#69DFD4;box-shadow:0 0 12px #69DFD4A0;flex-shrink:0}
+.signal-token.cloud:before{background:#FFC276;box-shadow:0 0 12px #FFC276A0}
+.signal-token.ai:before{background:#B9A4FF;box-shadow:0 0 12px #B9A4FFA0}
+.signal-lane:hover .signal-track{animation-play-state:paused}
+@keyframes trustTicker{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 7px))}}
+.kicker{color:#2448CF;font-weight:750;font-size:14px;letter-spacing:1.2px;text-transform:uppercase;margin-top:0}
+.subhead{color:#4C607C;font-size:18px;line-height:1.5;margin-top:5px}
+.alert{background:#FFF5E8;border:1px solid #F2D3A7;border-left:5px solid #B67620;padding:17px 20px;border-radius:11px;display:flex;gap:16px;align-items:center}
+.alert b{color:#87500E;font-size:15px;flex-shrink:0}.alert p{font-size:17px;line-height:1.5;margin:3px 0 0;color:#604C35}
+.status{display:inline-block;border-radius:7px;padding:6px 9px;font-weight:700;font-size:14px;white-space:nowrap}
+.risk{color:#983B17;background:#FBEDE3}.watch{color:#775609;background:#FFF1C6}.good{color:#125F3B;background:#E3F4EA}.unknown{color:#40536B;background:#E6EBF2}
+.tablewrap{background:white;border:1px solid #DCE4EF;border-radius:12px;overflow:auto}
+.book{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}
+.book th{background:#EFF3FA;text-align:left;color:#3C506D;font-size:15px;font-weight:700;padding:13px 14px;letter-spacing:.05px}
+.book td{padding:14px;border-top:1px solid #E4EAF2;color:#23334C;vertical-align:middle}
+.book tr:hover td{background:#F4F7FE}
+.book td:first-child{font-weight:700}
+.book small{display:block;font-size:14px;color:#546781;font-weight:400;margin-top:4px;line-height:1.4}
+.bar{height:8px;background:#E3E9F4;border-radius:6px;width:72px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:7px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3155DB,#6E91FA);border-radius:6px;transform-origin:left;animation:trustGrow .7s ease-out both}
+@keyframes trustGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.section-label{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#52657F;font-weight:700;margin-bottom:8px}
+.account-banner{border:1px solid #D6E1F5;padding:21px 23px;border-radius:13px;background:linear-gradient(105deg,#FFFFFF 0%,#E9F0FF 100%)}
+.account-banner h2{font-size:28px!important;margin:0}.account-banner p{margin:8px 0 0;color:#435974;font-size:17px;line-height:1.55}
+.note{font-size:15px;color:#53647C;line-height:1.55}
+.step{border:1px solid #DBE4F2;background:white;padding:17px 18px;border-radius:11px;margin:8px 0;transition:border-color .18s ease,box-shadow .18s ease}
+.step:hover{border-color:#A3B7E9;box-shadow:0 4px 12px #15385d0b}
+.step b{font-size:17px;color:#1C2E4C}.step p{margin:.35rem 0 0;font-size:16px;line-height:1.55;color:#485E7A}
+.footer{border-top:1px solid #DDE3EC;color:#53647C;font-size:14px;margin-top:24px;padding-top:14px;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.flow-rail{display:grid;grid-template-columns:1fr 32px 1fr 32px 1fr 32px 1fr;align-items:stretch;gap:4px;margin:4px 0 8px;background:#E8EEF8;border:1px solid #D8E2F1;border-radius:14px;padding:12px}
+.flow-stage{background:#fff;border:1px solid #D5E1F0;border-radius:11px;padding:14px 12px;min-width:0;display:flex;flex-direction:column;gap:5px}
+.flow-stage b{font-size:17px;color:#1B3457}.flow-stage span{font-size:14px;color:#4D6481;line-height:1.35}
+.flow-link{position:relative;align-self:center;height:2px;background:#A5BADF}
+.flow-link:after{content:"";position:absolute;top:-3px;left:0;width:8px;height:8px;background:#2857DC;border-radius:50%;animation:trustFlow 2.4s linear infinite;box-shadow:0 0 8px #557FE8}
+.flow-link:nth-of-type(4):after{animation-delay:.6s}.flow-link:nth-of-type(6):after{animation-delay:1.2s}
+@keyframes trustFlow{0%{left:0;opacity:0}20%{opacity:1}80%{opacity:1}100%{left:calc(100% - 7px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.signal-track,.flow-link:after,.bar i{animation:none!important}*,*::before,*::after{transition:none!important}}
+@media(max-width:1000px){.brand{flex-wrap:wrap;gap:12px}.signal-lane{order:3;flex-basis:100%;max-width:none;height:48px}.brand-right{margin-left:auto}.block-container{padding:1rem 1.3rem 2rem}.book td,.book th{padding:11px}}
+@media(max-width:700px){.block-container{padding:.8rem}.brand{padding:17px}.brand-right{display:none}.brandname{font-size:23px}.brandname small{font-size:11px}.flow-rail{grid-template-columns:1fr;gap:8px}.flow-link{height:14px;width:2px;justify-self:center}.flow-link:after{display:none}.alert{align-items:flex-start;flex-direction:column;gap:4px}.book{min-width:590px}.status{font-size:13px}}
+</style>
+"""
+TOKENS = [('AWS','cloud'),('SOC 2',''),('ISO/IEC 27001',''),('ISO/IEC 42001','ai'),('GDPR',''),('Cloud security','cloud')]
+def header():
+    chips=''.join(f'<span class="signal-token {cls}">{name}</span>' for name,cls in TOKENS)
+    return ('<div class="brand"><div class="brand-left"><div class="glyph">◆</div>'
+            '<div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div>'
+            '<div class="signal-lane" aria-hidden="true"><div class="signal-track">'
+            f'<div class="signal-group">{chips}</div><div class="signal-group">{chips}</div>'
+            '</div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.6</div></div>')
+FLOW = """<div class="flow-rail" role="img" aria-label="Cloud evidence flows to compliance review, customer action and business value">
+<div class="flow-stage"><b>Cloud signals</b><span>AWS · identity · storage · logging</span></div><div class="flow-link"></div>
+<div class="flow-stage"><b>Compliance evidence</b><span>SOC 2 · ISO · GDPR</span></div><div class="flow-link"></div>
+<div class="flow-stage"><b>Customer action</b><span>Risk · remediation · adoption</span></div><div class="flow-link"></div>
+<div class="flow-stage"><b>Business value</b><span>ROI · renewal · expansion</span></div></div>"""
+PAUSE = "<style>.signal-track,.flow-link:after,.bar i{animation:none!important}.signal-lane{mask-image:none}.signal-track{flex-wrap:wrap}.signal-group:nth-child(2){display:none}.signal-group{flex-wrap:wrap}.signal-lane{height:auto}.stButton>button,[data-testid=stMetric]{transition:none!important;transform:none!important}</style>"

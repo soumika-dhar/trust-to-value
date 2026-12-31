@@ -60,3 +60,6 @@ A persistent account selector and visible release number remove conditional sele
 
 ## Release 0.5 — public interactive AWS SDK lab
 Run offline healthy, configuration-drift, permission-denied, expired-credential and empty-inventory scenarios under Technical assurance → AWS SDK integration. Four individual service views (STS, S3, RDS, CloudTrail) expose read-only actions, synthetic API responses, evaluation, and CSM follow-up. Uses boto3 + botocore Stubber with no actual cloud calls. The separately authorized local collector remains available; real AWS connectivity has not been tested.
+
+## Release 0.6 — readable, interactive console
+Larger typography and table rows, responsive navigation, a moving cloud/compliance signal rail, animated workflow connectors, pause-motion control and reduced-motion support. Portfolio analytics can switch between ARR, account health and control readiness; direct shortcuts open AWS scan, framework crosswalk and guided CloudMesh recovery.
