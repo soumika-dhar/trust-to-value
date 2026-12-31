@@ -52,3 +52,8 @@ See [DEMO.md](DEMO.md) for the live interview walkthrough and boundary of the si
 ## Streamlit Community Cloud deployment
 
 Use the GitHub repository, branch `main`, entry point `app.py` and Python 3.12. No secrets are required. The app uses a session-local SQLite database with synthetic fixtures, so concurrent visitors cannot alter one another's decisions. A refresh/new session may start a new simulation. Do not enter actual customer or personal information.
+
+## Release 0.4 — framework crosswalk and optional AWS SDK collector
+The public console now includes a dedicated **Technical assurance → Framework crosswalk** with scoped SOC 2, ISO/IEC 27001:2022, GDPR and ISO/IEC 42001:2023 references, live-updating synthetic control states and CSV export. These are selected educational relationships, not complete or authoritative compliance mappings.
+The **AWS SDK integration** tab documents three real read-only checks. See [AWS integration setup](AWS_INTEGRATION.md) for local authenticated use; no credentials are required or accepted on the public demo. The collector and public dataset are separate, and real AWS access is not yet validated.
+A persistent account selector and visible release number remove conditional selection ambiguity.

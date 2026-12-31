@@ -1,5 +1,6 @@
 from __future__ import annotations
-import html, json
+import html, json, os
+from framework_mapping import SOURCES, MAP, AI_MAP, mapped_controls, SOC, ISO, GDPR, AI
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -37,9 +38,9 @@ st.markdown("""
 h1{font-size:2.25rem!important;letter-spacing:-1.2px;font-weight:750!important;padding:0!important}
 h2{font-size:1.35rem!important;letter-spacing:-.4px;padding-top:.2em!important}
 h3{font-size:1rem!important}
-p{color:#43536B}
+[data-testid="stMarkdownContainer"] > p{color:inherit}
 .stButton>button,.stDownloadButton>button{border-radius:8px;font-weight:600}
-button[kind="primary"],button[kind="primary"] p,button[data-testid="stBaseButton-primary"],button[data-testid="stBaseButton-primary"] p,button[data-testid="stBaseButton-primaryFormSubmit"] p,button[data-testid="stBaseButton-primaryDownload"] p{color:#FFFFFF!important}
+button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseButton-primary"],button[data-testid^="stBaseButton-primary"] *{color:#FFFFFF!important}
 [data-testid=stDataFrame]{border-radius:9px}
 .brand{display:flex;align-items:center;justify-content:space-between;background:#15243B;color:white;padding:19px 23px;border-radius:11px}
 .brand-left{display:flex;align-items:center;gap:13px}
@@ -86,24 +87,23 @@ def chart(fig,height=260):
     st.plotly_chart(fig,width='stretch',config={'displayModeBar':False})
 def go_page(page,customer=None):
     st.session_state.nav=page
-    if customer:
-        st.session_state.selected_account=customer
-        if 'account_picker' in st.session_state:st.session_state.account_picker=customer
-def store_account():
-    st.session_state.selected_account=st.session_state.account_picker
+    if customer:st.session_state.selected_account=customer
 def select_account():
-    ids=[a['id'] for a in accounts(db)]
-    current=st.session_state.selected_account
-    # Keep the canonical selection independent of Streamlit's conditional widget cleanup.
-    a=st.selectbox("Customer account",ids,index=ids.index(current),format_func=lambda x:account(db,x)['name'],key='account_picker',on_change=store_account)
-    st.session_state.selected_account=a
+    a=st.session_state.selected_account
     return a,account(db,a)
 def banner(a):
     acc=account(db,a); h,s,m,flag=health(db,a)
     st.markdown(f'<div class="account-banner"><h2>{esc(acc["name"])} &nbsp; {status_html(s)}</h2><p>{esc(acc["sector"])} · {esc(acc["segment"])} · {esc(acc["objective"])}</p></div>',unsafe_allow_html=True)
     metrics([('Annual contract',usd(acc['arr_cents']),None),('Account health',f'{h:.1f}/100',None),('Control readiness',f'{m["Readiness"]:.1f}% ',None),('Days to renewal',str((date.fromisoformat(acc['renewal_date'])-ASOF).days),None)])
-st.markdown('<div class="brand"><div class="brand-left"><div class="glyph">◆</div><div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · 12 Jan 2027</div></div>',unsafe_allow_html=True)
-nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab'],horizontal=True,key='nav',label_visibility='collapsed')
+st.markdown('<div class="brand"><div class="brand-left"><div class="glyph">◆</div><div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.4</div></div>',unsafe_allow_html=True)
+def sync_nav():
+    if st.session_state.nav=='Scenario lab':st.session_state.selected_account='CLM'
+nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
+ids=[x['id'] for x in accounts(db)]
+# Always rendered, with one canonical key. Navigation never destroys the selected account.
+st.selectbox("Customer account",ids,format_func=lambda x:account(db,x)['name'],key='selected_account',
+             disabled=nav=='Scenario lab',help='The guided scenario is fixed to CloudMesh.')
+st.caption('Release 0.4 · Synthetic portfolio snapshot: 12 Jan 2027 · Framework crosswalk + AWS SDK collector')
 if nav=='Portfolio':
     heading('Portfolio overview','Monitor your customer book, renewal exposure, adoption and technical health.','Customer intelligence')
     p=portfolio(db); co=cohort(db)
@@ -125,11 +125,7 @@ if nav=='Portfolio':
             rec.append([esc(a['name'])+f'<small>{esc(a["sector"])}</small>',usd(a['arr_cents']),f'<span class="bar"><i style="width:{a["health"]}%"></i></span>{a["health"]:.0f}',status_html(a['status']),f'{a["readiness"]:.1f}%',str(a['days'])+'d'])
         book(['Customer','ARR','Health','Status','Readiness','Renewal'],rec)
         st.caption('Health is a weighted heuristic; commercial assumption, usage, engagement, goal progress and readiness contribute. Not a churn prediction.')
-        c1,c2=st.columns([2,1])
-        with c1:select_account()
-        with c2:
-            st.write(' ')
-            st.button('Open technical assurance',width='stretch',on_click=go_page,args=('Technical assurance',))
+        st.button('Open technical assurance',width='stretch',on_click=go_page,args=('Technical assurance',))
     with right:
         st.subheader('Revenue concentration')
         colors=['#C78944' if a['status']=='At risk' else '#3155DB' for a in p]
@@ -154,7 +150,7 @@ if nav=='Portfolio':
 elif nav=='Technical assurance':
     heading('Technical assurance','Explore configuration evidence, integration status, control checks and remediation.','Assurance workspace')
     a,acc=select_account();banner(a)
-    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation'])
+    tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation','Framework crosswalk','AWS SDK integration'])
     with tabs[0]:
         c=controls(db,a); st.subheader('Selected control ledger')
         stat=st.selectbox('Filter by status',['All','pass','fail','stale','unknown','not_applicable'])
@@ -258,6 +254,53 @@ elif nav=='Technical assurance':
                 if target=='verified':st.caption('Restore the AWS connector and validate control evidence before technical verification.')
             st.markdown('**Case activity**')
             st.dataframe(pd.DataFrame(rows(db,"select occurred_at,action,detail_json from activity_log where account_id=? and object_id=? order by id",(a,issue['id']))),hide_index=True,width='stretch')
+
+    with tabs[5]:
+        st.subheader('Control-to-framework crosswalk')
+        scopes={r['framework_id'] for r in rows(db,'select framework_id from account_framework where account_id=?',(a,))}
+        names={SOC:'SOC2',ISO:'ISO27',AI:'ISO42'}
+        fw=st.selectbox('Framework',list(SOURCES),key='framework-'+a)
+        st.caption('Selected illustrative crosswalk; not an audit determination or comprehensive framework coverage. Confirm applicability with the customer and auditor.')
+        if fw==GDPR:st.warning('GDPR applicability is unconfirmed. Establish personal-data processing and controller/processor scope before using this mapping.')
+        elif names[fw] not in scopes:st.info('Not currently in this fictional customer’s selected framework scope; shown for discovery only.')
+        st.markdown(f'[Reference source]({SOURCES[fw]})')
+        if fw==AI:
+            st.dataframe(pd.DataFrame(AI_MAP,columns=['Reference','Review topic','Additional evidence']),hide_index=True,width='stretch')
+            systems=rows(db,'select id,name,status,impact_review_date,human_oversight from ai_system where account_id=?',(a,))
+            if systems:st.dataframe(pd.DataFrame(systems),hide_index=True,width='stretch')
+            else:st.info('No AI system inventoried for this account.')
+            st.caption('AI governance needs management-system evidence and human review; technical cloud checks alone do not establish conformity.')
+            st.button('Open AI governance',on_click=go_page,args=('Governance',))
+        else:
+            mapped=mapped_controls(db,a,fw)
+            passed=sum(r['Selected check']=='pass' for r in mapped)
+            metrics([('Mapped selected checks',str(len(mapped)),None),('Passing checks',str(passed),None),('Non-passing checks',str(len(mapped)-passed),None)])
+            st.dataframe(pd.DataFrame(mapped),hide_index=True,width='stretch')
+            st.download_button('Export crosswalk (.csv)',pd.DataFrame(mapped).to_csv(index=False),file_name=f'{a}_framework_crosswalk.csv',mime='text/csv')
+            st.caption('Passing technical evidence supports only the selected predicate, not fulfillment of the mapped criterion.')
+    with tabs[6]:
+        st.subheader('Read-only AWS evidence collector')
+        st.info('Public demo: synthetic customer data only. A real AWS SDK collector is available locally for an authorized AWS account; it does not modify cloud resources.')
+        st.markdown('[Setup, IAM permissions and scope](https://github.com/soumika-dhar/trust-to-value/blob/main/AWS_INTEGRATION.md)')
+        from aws_evidence import CHECKS
+        st.dataframe(pd.DataFrame([{'Control':k,'Check':v[0],'Coverage and limitation':v[1]} for k,v in CHECKS.items()]),hide_index=True,width='stretch')
+        st.code('pip install -r requirements-aws.txt\npython aws_evidence.py --profile YOUR_AUTHORIZED_PROFILE --region ap-south-1',language='bash')
+        if os.environ.get('TTV_ENABLE_LOCAL_AWS')=='1':
+            st.warning('Local operator mode only. Never enable this on a public deployment.')
+            region=st.selectbox('AWS region',['ap-south-1','us-east-1','us-west-2','eu-west-1'])
+            if st.button('Collect authorized AWS evidence'):
+                try:
+                    import boto3
+                    from aws_evidence import collect
+                    st.session_state.aws_report=collect(boto3.Session(),region)
+                except Exception as exc:
+                    st.error('Collector unavailable: '+type(exc).__name__)
+            if 'aws_report' in st.session_state:
+                report=st.session_state.aws_report
+                st.caption('Collected '+report['collected_at']+' · '+report['region']+' · Separate from demo readiness')
+                st.dataframe(pd.DataFrame(report['checks']),hide_index=True,width='stretch')
+                st.download_button('Export AWS observation report',json.dumps(report,indent=2),file_name='aws_observations.json',mime='application/json')
+        else:st.caption('Live SDK mode is disabled here. No credentials, API calls or real infrastructure are required to explore the public demo.')
 
 elif nav=='Success plans':
     heading('Success plans','Align adoption and customer outcomes with stakeholder engagement.','Customer lifecycle')
@@ -466,7 +509,7 @@ elif nav=='Scenario lab':
     with st.expander('View repeatable technical CSM runbook'):st.markdown(handoff)
     st.download_button('Download mentor handoff checklist',handoff,file_name='CloudMesh_CSM_Handoff.md',mime='text/markdown')
     st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals','CLM'))
-st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Fictional data / no live integrations / not an audit opinion</span></div>',unsafe_allow_html=True)
+st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · AWS SDK local only · v0.4 · not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
     st.session_state.db=connect()
