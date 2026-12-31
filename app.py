@@ -1,6 +1,7 @@
 from __future__ import annotations
 import html, json, os
-from ui_theme import STYLE, header, FLOW, PAUSE
+from ui_theme import STYLE, header, FLOW, PAUSE, ambient
+from walkthrough import STEPS, PAGE_HELP
 from framework_mapping import SOURCES, MAP, AI_MAP, mapped_controls, SOC, ISO, GDPR, AI
 import streamlit as st
 import pandas as pd
@@ -16,7 +17,7 @@ initialize(db)
 initialize_ops(db)
 if 'nav' not in st.session_state:st.session_state.nav='Portfolio'
 if 'selected_account' not in st.session_state:st.session_state.selected_account='CLM'
-st.markdown(STYLE,unsafe_allow_html=True)
+st.markdown(STYLE+ambient(),unsafe_allow_html=True)
 def esc(v):return html.escape(str(v))
 def usd(c):return f"${c/100:,.0f}"
 def dollar(v):return f"-${abs(v):,.0f}" if v<0 else f"${v:,.0f}"
@@ -27,6 +28,9 @@ def heading(title,sub,kicker=None):
     if kicker:st.markdown(f'<div class="kicker">{esc(kicker)}</div>',unsafe_allow_html=True)
     st.title(title)
     st.markdown(f'<div class="subhead">{esc(sub)}</div>',unsafe_allow_html=True)
+    if title in PAGE_HELP:
+        label,description=PAGE_HELP[title]
+        st.markdown(f'<div class="guide-hint"><b>{esc(label)}</b> — {esc(description)}</div>',unsafe_allow_html=True)
 def book(headers,records):
     st.markdown('<div class="tablewrap"><table class="book"><thead><tr>'+''.join(f'<th>{esc(h)}</th>' for h in headers)+'</tr></thead><tbody>'+''.join('<tr>'+''.join(f'<td>{c}</td>' for c in rec)+'</tr>' for rec in records)+'</tbody></table></div>',unsafe_allow_html=True)
 def metrics(values):
@@ -41,6 +45,22 @@ def go_page(page,customer=None):
 def go_tech(tab):
     st.session_state.assurance_default=tab
     go_page('Technical assurance')
+def start_tour():
+    st.session_state.tour_step=0
+    st.session_state.tour_active=True
+    go_page('Guided tour','CLM')
+def tour_step(delta):
+    st.session_state.tour_step=max(0,min(len(STEPS)-1,st.session_state.get('tour_step',0)+delta))
+    st.session_state.tour_active=True
+    go_page('Guided tour')
+def visit_tour_workspace():
+    step=STEPS[st.session_state.get('tour_step',0)]
+    st.session_state.tour_active=True
+    if step['tab']:st.session_state.assurance_default=step['tab']
+    go_page(step['page'],step['customer'])
+def finish_tour():
+    st.session_state.tour_active=False
+    go_page('Portfolio','CLM')
 def select_account():
     a=st.session_state.selected_account
     return a,account(db,a)
@@ -51,18 +71,28 @@ def banner(a):
 st.markdown(header(),unsafe_allow_html=True)
 def sync_nav():
     if st.session_state.nav=='Scenario lab':st.session_state.selected_account='CLM'
-nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
+    if st.session_state.nav=='Guided tour':st.session_state.tour_active=True
+nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab','Guided tour'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
 ids=[x['id'] for x in accounts(db)]
 # Always rendered, with one canonical key. Navigation never destroys the selected account.
 st.selectbox("Customer account",ids,format_func=lambda x:account(db,x)['name'],key='selected_account',
              disabled=nav=='Scenario lab',help='The guided scenario is fixed to CloudMesh.')
 if st.toggle('Pause decorative motion',key='pause_motion',help='Motion is also disabled when your device requests reduced motion.'):st.markdown(PAUSE,unsafe_allow_html=True)
-st.caption('Release 0.6 · Synthetic portfolio snapshot: 12 Jan 2027 · Interactive evidence and customer success workflows')
+st.caption('Release 0.7 · All customers and account data are fictional · Simulation snapshot: 12 Jan 2027')
+if st.session_state.get('tour_active',False) and nav!='Guided tour':
+    n=st.session_state.get('tour_step',0)
+    tc1,tc2=st.columns([2,1])
+    with tc1:st.markdown(f'**Guided walkthrough · Step {n+1} of {len(STEPS)}:** {STEPS[n]["title"]}')
+    with tc2:st.button('Return to guided walkthrough',on_click=go_page,args=('Guided tour',),width='stretch')
 if nav=='Portfolio':
     heading('Portfolio overview','Monitor your customer book, renewal exposure, adoption and technical health.','Customer intelligence')
+    st.markdown('<div class="guide-card"><strong>From cloud security evidence to customer value</strong><p>Meet five fictional B2B SaaS customers. Step into the role of a customer success manager at a compliance automation company: diagnose cloud evidence gaps, map controls to standards, coordinate remediation, improve adoption and defend renewal value.</p></div>',unsafe_allow_html=True)
+    st.button('Start guided walkthrough',type='primary',on_click=start_tour,width='stretch')
     p=portfolio(db); co=cohort(db)
     total=sum(a['arr_cents'] for a in p); at_risk=sum(a['arr_cents'] for a in p if a['status']=='At risk')
     metrics([('Managed ARR',usd(total),None),('ARR at risk',usd(at_risk),None),('Gross retention',f'{co["grr"]:.1f}%',None),('Net retention',f'{co["nrr"]:.1f}%',None)])
+    with st.expander('Understand the four portfolio metrics'):
+        st.markdown('**Managed ARR (annual recurring revenue):** combined annual subscription value of the five fictional accounts. **ARR at risk:** value of accounts identified as at risk, not a confirmed loss. **Gross retention (GRR):** retained recurring revenue from the historical cohort, excluding expansion. **Net retention (NRR):** retained recurring revenue including expansion. Retention measures describe the fictional historical cohort; they are not the renewal forecast.')
     clm=next(a for a in p if a['id']=='CLM')
     if clm['flag']:
         st.markdown('<div class="alert"><b>PRIORITY ACCOUNT</b><p><strong>CloudMesh</strong> · AWS connector AccessDenied · 45 days until renewal · review evidence gaps and commercial impact.</p></div>',unsafe_allow_html=True)
@@ -121,6 +151,7 @@ elif nav=='Technical assurance':
     tabs=st.tabs(['Control ledger','Connectors & cloud architecture','Remediation','Risks & suppliers','Support escalation','Framework crosswalk','AWS SDK integration'],default=st.session_state.get('assurance_default','Control ledger'))
     with tabs[0]:
         c=controls(db,a); st.subheader('Selected control ledger')
+        st.caption('Start here: Pass = current evidence meets the selected rule; Fail = rule not met; Stale = evidence too old; Unknown = cannot verify. A single passing check is not an audit certification.')
         stat=st.selectbox('Filter by status',['All','pass','fail','stale','unknown','not_applicable'])
         filtered=[x for x in c if stat=='All' or x['status']==stat]
         book(['Control','Source','Severity','Evaluation','Evidence','Active tasks'],[[esc(x['title'])+f'<small>{x["id"]}</small>',esc(x['source_type'].upper()),esc(x['severity'].title()),status_html(x['status'] or 'unknown'),esc((x['collected_at'] or 'None')[:10]),str(x['active_task'])] for x in filtered])
@@ -252,6 +283,7 @@ elif nav=='Technical assurance':
         st.subheader('AWS evidence scan lab')
         st.info('Interactive offline SDK lab. Every AWS response is synthetic; the same read-only boto3 collector runs through SDK Stubber. No real AWS credentials or network calls.')
         st.markdown('**STS → S3 / RDS / CloudTrail → rule evaluation → evidence review**')
+        st.caption('Try Configuration drift first: identity succeeds, but the S3 policy, one RDS database and CloudTrail logging fail. Try Permission denied next to see why missing evidence must remain unknown.')
         setup, region_col=st.columns([2,1])
         with setup:
             scenario=st.selectbox('Scan scenario',list(SCENARIOS),key='aws_lab_scenario')
@@ -497,6 +529,16 @@ elif nav=='Scenario lab':
     a='CLM';banner(a)
     st.markdown('<div class="alert"><b>45-DAY RENEWAL CRISIS</b><p>CloudMesh needs reliable evidence before an audit and a credible value story before renewal. Validate the technical state before discussing a discount.</p></div>',unsafe_allow_html=True)
     st.subheader('Decision path')
+    clm_controls=controls(db,a)
+    fresh_pass=sum(c['status']=='pass' for c in clm_controls)
+    open_tasks=sum(c['active_task'] for c in clm_controls)
+    st.progress(fresh_pass/len(clm_controls),text=f'{fresh_pass} of {len(clm_controls)} selected controls passing · {open_tasks} open reviewer tasks')
+    if fresh_pass<len(clm_controls):
+        st.info('Next: establish current evidence, then address independent failures. Do not close tasks until the relevant check passes.')
+    elif open_tasks:
+        st.warning('All selected checks pass. Reviewer sign-off is still outstanding; confirm closure below.')
+    else:
+        st.success('Selected evidence and reviewer tasks are complete. Continue to commercial review; renewal is still a separate decision.')
     l,r=st.columns(2)
     with l:
         st.markdown('<div class="step"><b>1 · Triage and restore evidence</b><p>Investigate permissions; re-run known-good simulated configuration evidence. This is not a real cloud operation.</p></div>',unsafe_allow_html=True)
@@ -526,7 +568,31 @@ elif nav=='Scenario lab':
     with st.expander('View repeatable technical CSM runbook'):st.markdown(handoff)
     st.download_button('Download mentor handoff checklist',handoff,file_name='CloudMesh_CSM_Handoff.md',mime='text/markdown')
     st.button('Continue to commercial review',on_click=go_page,args=('Value & renewals','CLM'))
-st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.6 · not an audit opinion</span></div>',unsafe_allow_html=True)
+elif nav=='Guided tour':
+    heading('Guided walkthrough','Explore the product in seven connected steps. Each step opens a real working module; return here when you are ready to continue.','First-time visitor')
+    n=st.session_state.get('tour_step',0)
+    step=STEPS[n]
+    st.progress((n+1)/len(STEPS),text=f'Guide position {n+1} of {len(STEPS)} · {step["title"]}')
+    st.markdown(f'<div class="guide-card"><strong>{esc(step["title"])}</strong><p>{esc(step["why"])}</p></div>',unsafe_allow_html=True)
+    a1,a2=st.columns(2)
+    with a1:st.markdown(f'<div class="guide-step"><b>What to do in the workspace</b><p>{esc(step["action"])}</p></div>',unsafe_allow_html=True)
+    with a2:st.markdown(f'<div class="guide-step"><b>What you should understand</b><p>{esc(step["meaning"])}</p></div>',unsafe_allow_html=True)
+    if step['customer']=='CLM':
+        h,status,components,_=health(db,'CLM')
+        cr=controls(db,'CLM')
+        acc=account(db,'CLM')
+        st.caption('CloudMesh · current state in your fictional session')
+        metrics([('Account health',f'{h:.1f}/100',None),('Selected checks passing',f'{sum(x["status"]=="pass" for x in cr)}/{len(cr)}',None),('Open reviewer tasks',str(sum(x['active_task'] for x in cr)),None)])
+    else:st.caption('This final step switches to the fictional Axiom AI customer because it has an AI system in scope.')
+    st.button('Open this step’s workspace',type='primary',on_click=visit_tour_workspace,width='stretch')
+    back_col,next_col=st.columns(2)
+    with back_col:st.button('Previous guide step',on_click=tour_step,args=(-1,),disabled=n==0,width='stretch')
+    with next_col:
+        if n==len(STEPS)-1:st.button('Finish walkthrough',on_click=finish_tour,width='stretch')
+        else:st.button('Next guide step',on_click=tour_step,args=(1,),width='stretch')
+    with st.expander('See the full walkthrough route'):
+        book(['Step','Workspace','Customer'],[[f'{i+1}. {esc(s["title"])}',esc(s['tab'] or s['page']),esc(account(db,s['customer'])['name'])] for i,s in enumerate(STEPS)])
+st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.7 · not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
     st.session_state.db=connect()

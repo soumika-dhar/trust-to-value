@@ -63,3 +63,6 @@ Run offline healthy, configuration-drift, permission-denied, expired-credential 
 
 ## Release 0.6 — readable, interactive console
 Larger typography and table rows, responsive navigation, a moving cloud/compliance signal rail, animated workflow connectors, pause-motion control and reduced-motion support. Portfolio analytics can switch between ARR, account health and control readiness; direct shortcuts open AWS scan, framework crosswalk and guided CloudMesh recovery.
+
+## Release 0.7 — guided walkthrough and ambient visual design
+The landing page explains the fictional SaaS portfolio, and a seven-step walkthrough connects live demo modules from account prioritisation to AWS evidence, framework crosswalk, recovery, success plan, value and AI governance. Visitors open a step's working module and return to the same guide position without losing session data. Plain-language context and dynamic recovery progress help explain the technical and commercial logic. A full-screen gradient and slowly floating compliance graphics sit behind content, with existing pause and reduced-motion support.

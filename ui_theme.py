@@ -87,6 +87,37 @@ button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseBut
 @media(prefers-reduced-motion:reduce){.signal-track,.flow-link:after,.bar i{animation:none!important}*,*::before,*::after{transition:none!important}}
 @media(max-width:1000px){.brand{flex-wrap:wrap;gap:12px}.signal-lane{order:3;flex-basis:100%;max-width:none;height:48px}.brand-right{margin-left:auto}.block-container{padding:1rem 1.3rem 2rem}.book td,.book th{padding:11px}}
 @media(max-width:700px){.block-container{padding:.8rem}.brand{padding:17px}.brand-right{display:none}.brandname{font-size:23px}.brandname small{font-size:11px}.flow-rail{grid-template-columns:1fr;gap:8px}.flow-link{height:14px;width:2px;justify-self:center}.flow-link:after{display:none}.alert{align-items:flex-start;flex-direction:column;gap:4px}.book{min-width:590px}.status{font-size:13px}}
+
+/* Persistent ambient gradient and floating graphics stay behind interactive controls. */
+[data-testid=stAppViewContainer],[data-testid=stApp]{
+ background:radial-gradient(ellipse at 4% 6%,#d7e9ff 0%,transparent 44%),
+ radial-gradient(ellipse at 95% 28%,#e2d9ff 0%,transparent 46%),
+ radial-gradient(ellipse at 15% 94%,#d4f3eb 0%,transparent 45%),
+ linear-gradient(140deg,#edf5ff 0%,#f9fbff 48%,#e9e6fa 100%)!important;
+ background-attachment:fixed!important
+}
+[data-testid=stMain]{isolation:isolate;background:transparent!important;position:relative}
+.ambient-field{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;user-select:none}
+.ambient-item{position:absolute;left:var(--x);top:var(--y);display:flex;align-items:center;gap:10px;
+ color:#3D65BA;border:1px solid #7298D0;border-radius:16px;padding:12px 18px;
+ background:linear-gradient(145deg,#ffffffc0,#e2edffb0);box-shadow:0 9px 30px #466caa22;
+ font-size:20px;font-weight:750;opacity:.26;white-space:nowrap;animation:ambientFloat var(--dur) ease-in-out var(--delay) infinite alternate;will-change:transform}
+.ambient-item:nth-child(2n){color:#6850A8;border-color:#a290ca;background:linear-gradient(140deg,#fff,#eadfff);opacity:.22}
+.ambient-item:nth-child(3n){color:#267B75;border-color:#6fb3aa;background:linear-gradient(140deg,#fff,#d6f6ee);opacity:.24}
+.ambient-symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#b0c7f2a6;font-size:24px;color:#234f9c}
+.ambient-item:nth-child(3n) .ambient-symbol{background:#a7dacf;color:#1c7a72}
+@keyframes ambientFloat{0%{transform:translate3d(-12px,0,0) rotate(-6deg)}45%{transform:translate3d(calc(var(--dx)*.55),calc(var(--dy)*-.45),0) rotate(4deg)}100%{transform:translate3d(var(--dx),var(--dy),0) rotate(-2deg)}}
+.guide-card{padding:23px 25px;margin:6px 0 12px;border:1px solid #ABC6EA;border-radius:16px;background:linear-gradient(125deg,#fdfefe 15%,#e4f0ff 100%);box-shadow:0 8px 28px #25458212}
+.guide-card strong{display:block;font-size:23px;color:#173458;margin-bottom:8px}
+.guide-card p{margin:0;color:#395570;font-size:18px;line-height:1.58}
+.guide-hint{padding:15px 18px;margin:8px 0 14px;border-radius:12px;border:1px solid #BCD4EF;background:#ffffffda;color:#304762;line-height:1.55;font-size:17px}
+.guide-hint b{color:#183b66}
+.guide-step{padding:20px;border:1px solid #C7D8F0;background:#fffffff0;border-radius:14px}
+.guide-step b{font-size:17px;color:#173458}.guide-step p{font-size:17px;line-height:1.6;color:#3F5570;margin:.35em 0 0}
+[data-testid=stCaptionContainer] *{color:#435872!important;opacity:1!important}
+[data-testid=stExpander]{background:#ffffffc2;border-radius:12px}
+@media(max-width:700px){.ambient-item{font-size:16px;padding:8px 12px;opacity:.12!important}.ambient-symbol{width:25px;height:25px;font-size:17px}.guide-card{padding:17px}.guide-card strong{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ambient-item{animation:none!important;will-change:auto}}
 </style>
 """
 TOKENS = [('AWS','cloud'),('SOC 2',''),('ISO/IEC 27001',''),('ISO/IEC 42001','ai'),('GDPR',''),('Cloud security','cloud')]
@@ -96,10 +127,24 @@ def header():
             '<div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div>'
             '<div class="signal-lane" aria-hidden="true"><div class="signal-track">'
             f'<div class="signal-group">{chips}</div><div class="signal-group">{chips}</div>'
-            '</div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.6</div></div>')
+            '</div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.7</div></div>')
 FLOW = """<div class="flow-rail" role="img" aria-label="Cloud evidence flows to compliance review, customer action and business value">
 <div class="flow-stage"><b>Cloud signals</b><span>AWS · identity · storage · logging</span></div><div class="flow-link"></div>
 <div class="flow-stage"><b>Compliance evidence</b><span>SOC 2 · ISO · GDPR</span></div><div class="flow-link"></div>
 <div class="flow-stage"><b>Customer action</b><span>Risk · remediation · adoption</span></div><div class="flow-link"></div>
 <div class="flow-stage"><b>Business value</b><span>ROI · renewal · expansion</span></div></div>"""
-PAUSE = "<style>.signal-track,.flow-link:after,.bar i{animation:none!important}.signal-lane{mask-image:none}.signal-track{flex-wrap:wrap}.signal-group:nth-child(2){display:none}.signal-group{flex-wrap:wrap}.signal-lane{height:auto}.stButton>button,[data-testid=stMetric]{transition:none!important;transform:none!important}</style>"
+PAUSE = "<style>.signal-track,.flow-link:after,.bar i,.ambient-item{animation:none!important}.ambient-field{display:none!important}.signal-lane{mask-image:none}.signal-track{flex-wrap:wrap}.signal-group:nth-child(2){display:none}.signal-group{flex-wrap:wrap}.signal-lane{height:auto}.stButton>button,[data-testid=stMetric]{transition:none!important;transform:none!important}</style>"
+
+def ambient():
+    items=[
+      ('AWS','☁','4%','18%','24vw','18vh','22s','-3s'),
+      ('SOC 2','✓','63%','8%','22vw','34vh','27s','-10s'),
+      ('ISO/IEC 27001','◇','1%','62%','30vw','-28vh','30s','-13s'),
+      ('CloudTrail','◎','76%','64%','-29vw','-16vh','25s','-5s'),
+      ('IAM','⌁','42%','89%','-28vw','-24vh','23s','-9s'),
+      ('ISO/IEC 42001','✧','68%','88%','14vw','-26vh','29s','-15s'),
+      ('GDPR','▣','24%','32%','32vw','32vh','33s','-19s'),
+    ]
+    return '<div class="ambient-field" aria-hidden="true">'+''.join(
+        f'<div class="ambient-item" style="--x:{x};--y:{y};--dx:{dx};--dy:{dy};--dur:{dur};--delay:{delay}"><span class="ambient-symbol">{symbol}</span>{name}</div>'
+        for name,symbol,x,y,dx,dy,dur,delay in items)+'</div>'
