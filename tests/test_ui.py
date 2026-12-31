@@ -3,6 +3,7 @@ from streamlit.testing.v1 import AppTest
 class TestUI(unittest.TestCase):
     def test_walkthrough(self):
         at=AppTest.from_file('../app.py',default_timeout=20).run()
+        at.radio[0].set_value('Portfolio').run()
         self.assertFalse(at.exception)
         self.assertEqual(at.metric[0].value,'$420,000')
         for page in ['Technical assurance','Success plans','Value & renewals','Governance','Portfolio','Scenario lab']:
@@ -50,6 +51,7 @@ class TestUI(unittest.TestCase):
         self.assertTrue(any(x.label=='Mark diagnosed' for x in at.button))
     def test_account_navigation_consistency(self):
         at=AppTest.from_file('../app.py',default_timeout=20).run()
+        at.radio[0].set_value('Portfolio').run()
         at.selectbox[0].set_value('AXI').run()
         at.radio[0].set_value('Value & renewals').run()
         self.assertEqual(at.selectbox[0].value,'AXI')
@@ -61,6 +63,7 @@ class TestUI(unittest.TestCase):
         self.assertEqual(at.metric[0].value,'$84,000')
     def test_framework_workspace_and_guided_entry(self):
         at=AppTest.from_file('../app.py',default_timeout=20).run()
+        at.radio[0].set_value('Portfolio').run()
         at.selectbox[0].set_value('AXI').run()
         next(b for b in at.button if b.label=='Run guided CloudMesh recovery').click().run()
         self.assertEqual(at.selectbox[0].value,'CLM')
@@ -88,6 +91,7 @@ class TestUI(unittest.TestCase):
         self.assertTrue(any(x.label=='Unknown' and x.value=='4' for x in at.metric))
     def test_visual_controls_and_shortcuts(self):
         at=AppTest.from_file('../app.py',default_timeout=25).run()
+        at.radio[0].set_value('Portfolio').run()
         next(r for r in at.radio if r.label=='Compare accounts by').set_value('Readiness').run()
         self.assertFalse(at.exception)
         next(t for t in at.toggle if t.label=='Pause decorative motion').set_value(True).run()
@@ -99,6 +103,26 @@ class TestUI(unittest.TestCase):
         at.radio[0].set_value('Portfolio').run()
         next(b for b in at.button if b.label=='Explore framework crosswalk').click().run()
         self.assertEqual(at.session_state['assurance_default'],'Framework crosswalk')
+        self.assertFalse(at.exception)
+    def test_welcome_and_new_frameworks(self):
+        at=AppTest.from_file('../app.py',default_timeout=25).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.radio[0].value,'Welcome')
+        self.assertFalse(at.metric)
+        self.assertTrue(any(b.label=='Enter operations console' for b in at.button))
+        next(b for b in at.button if b.label=='Explore HIPAA').click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.radio[0].value,'Technical assurance')
+        self.assertEqual(at.selectbox[0].value,'MED')
+        self.assertTrue(any('HIPAA applicability' in x.value for x in at.warning))
+        self.assertTrue(any(x.label=='Mapped selected checks' and x.value=='7' for x in at.metric))
+        at.radio[0].set_value('Welcome').run()
+        next(b for b in at.button if b.label=='Explore NIST CSF 2.0').click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any(x.label=='Mapped selected checks' and x.value=='8' for x in at.metric))
+        at.radio[0].set_value('Welcome').run()
+        next(b for b in at.button if b.label=='Enter operations console').click().run()
+        self.assertEqual(at.radio[0].value,'Portfolio')
         self.assertFalse(at.exception)
     def test_guided_tour_workspace_and_return(self):
         at=AppTest.from_file('../app.py',default_timeout=25).run()

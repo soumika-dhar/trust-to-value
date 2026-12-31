@@ -10,7 +10,7 @@ STEPS = [
          meaning='STS verifies identity. S3 checks public-access settings; RDS checks storage encryption; CloudTrail checks logging. Unknown is not equivalent to failure or a pass.'),
     dict(title='Connect evidence to compliance',page='Technical assurance',customer='CLM',tab='Framework crosswalk',
          why='A single technical control can support multiple standards. Mapping it to SOC 2 or ISO/IEC 27001 helps a customer avoid duplicated evidence work.',
-         action='Select SOC 2 or ISO/IEC 27001 and inspect the reference, owner, evidence ID and additional evidence required. Try ISO/IEC 42001 or GDPR to examine differing scope.',
+         action='Select SOC 2 or ISO/IEC 27001 and inspect the reference, owner, evidence ID and additional evidence required. Try HIPAA for healthcare safeguards, NIST CSF for security outcomes, or GDPR and ISO/IEC 42001 to examine their differing scope.',
          meaning='A selected passing check supports a criterion; it does not establish certification, audit success, or legal compliance.'),
     dict(title='Recover evidence and validate remediation',page='Scenario lab',customer='CLM',tab=None,
          why='The CSM coordinates engineering, compliance and customer stakeholders. Restoring connector access alone does not fix independent failed controls.',

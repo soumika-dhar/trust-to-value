@@ -88,6 +88,17 @@ button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseBut
 @media(max-width:1000px){.brand{flex-wrap:wrap;gap:12px}.signal-lane{order:3;flex-basis:100%;max-width:none;height:48px}.brand-right{margin-left:auto}.block-container{padding:1rem 1.3rem 2rem}.book td,.book th{padding:11px}}
 @media(max-width:700px){.block-container{padding:.8rem}.brand{padding:17px}.brand-right{display:none}.brandname{font-size:23px}.brandname small{font-size:11px}.flow-rail{grid-template-columns:1fr;gap:8px}.flow-link{height:14px;width:2px;justify-self:center}.flow-link:after{display:none}.alert{align-items:flex-start;flex-direction:column;gap:4px}.book{min-width:590px}.status{font-size:13px}}
 
+.intro-hero{position:relative;overflow:hidden;padding:clamp(30px,5vw,76px);border-radius:24px;color:#fff;background:radial-gradient(ellipse at 92% 22%,#407aa8 0%,transparent 57%),linear-gradient(125deg,#102843 0%,#234887 62%,#365e96 100%);box-shadow:0 16px 35px #172e541e}
+.intro-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 94% 40%,transparent 0,transparent 46px,#a8d8f222 47px,#a8d8f222 48px);mask-image:linear-gradient(90deg,transparent 35%,#000)}
+.intro-hero h1{position:relative;z-index:1;color:white!important;font-size:clamp(36px,5vw,68px)!important;line-height:1.05;max-width:950px;margin:0 0 20px!important;letter-spacing:-2px!important}
+.intro-hero .intro-kicker{color:#b7e3f4;font-size:16px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 16px}
+.intro-hero p{position:relative;z-index:1;max-width:820px;color:#eaf4ff!important;font-size:clamp(17px,2vw,22px);line-height:1.6;margin:.6em 0}
+.intro-hero .hero-byline{font-size:16px;color:#cce7fc!important;margin-top:24px}
+.intro-tile,.framework-tile{background:#ffffffdc;border:1px solid #c3d6ed;border-radius:15px;padding:20px;min-height:142px;box-shadow:0 5px 19px #2545820a}
+.intro-tile b,.framework-tile b{display:block;font-size:20px;color:#173458;margin-bottom:8px}
+.intro-tile p,.framework-tile p{margin:0;color:#395570;font-size:17px;line-height:1.5}
+.framework-tile{min-height:116px}
+@media(max-width:700px){.intro-hero{padding:28px 22px}.intro-hero h1{letter-spacing:-1px!important}.intro-tile,.framework-tile{min-height:0}}
 /* Persistent ambient gradient and floating graphics stay behind interactive controls. */
 [data-testid=stAppViewContainer],[data-testid=stApp]{
  background:radial-gradient(ellipse at 4% 6%,#d7e9ff 0%,transparent 44%),
@@ -120,17 +131,17 @@ button[kind^="primary"],button[kind^="primary"] *,button[data-testid^="stBaseBut
 @media(prefers-reduced-motion:reduce){.ambient-item{animation:none!important;will-change:auto}}
 </style>
 """
-TOKENS = [('AWS','cloud'),('SOC 2',''),('ISO/IEC 27001',''),('ISO/IEC 42001','ai'),('GDPR',''),('Cloud security','cloud')]
+TOKENS = [('AWS','cloud'),('SOC 2',''),('ISO/IEC 27001',''),('ISO/IEC 42001','ai'),('GDPR',''),('HIPAA',''),('NIST CSF',''),('Cloud security','cloud')]
 def header():
     chips=''.join(f'<span class="signal-token {cls}">{name}</span>' for name,cls in TOKENS)
     return ('<div class="brand"><div class="brand-left"><div class="glyph">◆</div>'
             '<div class="brandname">Trust to Value<small>CUSTOMER SUCCESS OPERATIONS</small></div></div>'
             '<div class="signal-lane" aria-hidden="true"><div class="signal-track">'
             f'<div class="signal-group">{chips}</div><div class="signal-group">{chips}</div>'
-            '</div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.7</div></div>')
+            '</div></div><div class="brand-right"><b>Soumika Dhar</b>Simulation workspace · Release 0.8</div></div>')
 FLOW = """<div class="flow-rail" role="img" aria-label="Cloud evidence flows to compliance review, customer action and business value">
 <div class="flow-stage"><b>Cloud signals</b><span>AWS · identity · storage · logging</span></div><div class="flow-link"></div>
-<div class="flow-stage"><b>Compliance evidence</b><span>SOC 2 · ISO · GDPR</span></div><div class="flow-link"></div>
+<div class="flow-stage"><b>Compliance evidence</b><span>SOC 2 · ISO · HIPAA · NIST · GDPR</span></div><div class="flow-link"></div>
 <div class="flow-stage"><b>Customer action</b><span>Risk · remediation · adoption</span></div><div class="flow-link"></div>
 <div class="flow-stage"><b>Business value</b><span>ROI · renewal · expansion</span></div></div>"""
 PAUSE = "<style>.signal-track,.flow-link:after,.bar i,.ambient-item{animation:none!important}.ambient-field{display:none!important}.signal-lane{mask-image:none}.signal-track{flex-wrap:wrap}.signal-group:nth-child(2){display:none}.signal-group{flex-wrap:wrap}.signal-lane{height:auto}.stButton>button,[data-testid=stMetric]{transition:none!important;transform:none!important}</style>"
@@ -144,7 +155,15 @@ def ambient():
       ('IAM','⌁','42%','89%','-28vw','-24vh','23s','-9s'),
       ('ISO/IEC 42001','✧','68%','88%','14vw','-26vh','29s','-15s'),
       ('GDPR','▣','24%','32%','32vw','32vh','33s','-19s'),
+      ('HIPAA','✚','4%','46%','25vw','-32vh','29s','-11s'),
+      ('NIST CSF','◇','81%','35%','-34vw','18vh','31s','-20s'),
     ]
     return '<div class="ambient-field" aria-hidden="true">'+''.join(
         f'<div class="ambient-item" style="--x:{x};--y:{y};--dx:{dx};--dy:{dy};--dur:{dur};--delay:{delay}"><span class="ambient-symbol">{symbol}</span>{name}</div>'
         for name,symbol,x,y,dx,dy,dur,delay in items)+'</div>'
+
+INTRO = """<section class="intro-hero"><p class="intro-kicker">An independent B2B SaaS portfolio</p>
+<h1>Trust to Value</h1>
+<p><strong>From cloud security evidence to customer success.</strong></p>
+<p>What happens when a compliance customer loses visibility into their AWS security posture just weeks before renewal? Step into the role of a Customer Success Manager: investigate evidence gaps, understand regulatory scope, coordinate resolution, improve adoption and translate trust into measurable business value.</p>
+<p class="hero-byline">Created by Soumika Dhar · Cloud security, GRC and strategic customer success</p></section>"""

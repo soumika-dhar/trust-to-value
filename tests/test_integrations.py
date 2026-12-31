@@ -1,6 +1,6 @@
 import unittest
 from botocore.exceptions import ClientError
-from framework_mapping import mapped_controls, SOC, ISO, GDPR
+from framework_mapping import mapped_controls, SOC, ISO, GDPR, HIPAA, NIST
 from core import connect, recover_aws
 from aws_evidence import collect
 from aws_lab import SCENARIOS, run_demo
@@ -27,6 +27,8 @@ class Integrations(unittest.TestCase):
         self.assertEqual(len(mapped_controls(db,'CLM',SOC)),8)
         self.assertEqual(len(mapped_controls(db,'CLM',ISO)),8)
         self.assertEqual(len(mapped_controls(db,'CLM',GDPR)),4)
+        self.assertEqual(len(mapped_controls(db,'MED',HIPAA)),7)
+        self.assertEqual(len(mapped_controls(db,'CLM',NIST)),8)
         self.assertEqual(mapped_controls(db,'CLM',SOC)[1]['Selected check'],'stale')
         recover_aws(db,'CLM')
         self.assertEqual(mapped_controls(db,'CLM',SOC)[1]['Selected check'],'pass')

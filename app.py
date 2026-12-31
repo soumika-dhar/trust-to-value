@@ -1,8 +1,8 @@
 from __future__ import annotations
 import html, json, os
-from ui_theme import STYLE, header, FLOW, PAUSE, ambient
+from ui_theme import STYLE, header, FLOW, PAUSE, ambient, INTRO
 from walkthrough import STEPS, PAGE_HELP
-from framework_mapping import SOURCES, MAP, AI_MAP, mapped_controls, SOC, ISO, GDPR, AI
+from framework_mapping import SOURCES, MAP, AI_MAP, mapped_controls, SOC, ISO, GDPR, AI, HIPAA, NIST, FRAMEWORK_SUMMARIES
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -15,7 +15,7 @@ if 'db' not in st.session_state:st.session_state.db=connect()
 db=st.session_state.db
 initialize(db)
 initialize_ops(db)
-if 'nav' not in st.session_state:st.session_state.nav='Portfolio'
+if 'nav' not in st.session_state:st.session_state.nav='Welcome'
 if 'selected_account' not in st.session_state:st.session_state.selected_account='CLM'
 st.markdown(STYLE+ambient(),unsafe_allow_html=True)
 def esc(v):return html.escape(str(v))
@@ -45,6 +45,10 @@ def go_page(page,customer=None):
 def go_tech(tab):
     st.session_state.assurance_default=tab
     go_page('Technical assurance')
+def go_framework(fw, customer=None):
+    if customer:st.session_state.selected_account=customer
+    st.session_state['framework-'+st.session_state.selected_account]=fw
+    go_tech('Framework crosswalk')
 def start_tour():
     st.session_state.tour_step=0
     st.session_state.tour_active=True
@@ -72,19 +76,42 @@ st.markdown(header(),unsafe_allow_html=True)
 def sync_nav():
     if st.session_state.nav=='Scenario lab':st.session_state.selected_account='CLM'
     if st.session_state.nav=='Guided tour':st.session_state.tour_active=True
-nav=st.radio('Workspace navigation',['Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab','Guided tour'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
+nav=st.radio('Workspace navigation',['Welcome','Portfolio','Technical assurance','Success plans','Value & renewals','Governance','Scenario lab','Guided tour'],horizontal=True,key='nav',label_visibility='collapsed',on_change=sync_nav)
 ids=[x['id'] for x in accounts(db)]
 # Always rendered, with one canonical key. Navigation never destroys the selected account.
 st.selectbox("Customer account",ids,format_func=lambda x:account(db,x)['name'],key='selected_account',
-             disabled=nav=='Scenario lab',help='The guided scenario is fixed to CloudMesh.')
+             disabled=nav in ('Welcome','Scenario lab'),help='The guided scenario is fixed to CloudMesh.')
+if nav=='Welcome':
+    st.markdown('<style>.st-key-selected_account{display:none!important}</style>',unsafe_allow_html=True)
 if st.toggle('Pause decorative motion',key='pause_motion',help='Motion is also disabled when your device requests reduced motion.'):st.markdown(PAUSE,unsafe_allow_html=True)
-st.caption('Release 0.7 · All customers and account data are fictional · Simulation snapshot: 12 Jan 2027')
+st.caption('Release 0.8 · All customers and account data are fictional · Simulation snapshot: 12 Jan 2027')
 if st.session_state.get('tour_active',False) and nav!='Guided tour':
     n=st.session_state.get('tour_step',0)
     tc1,tc2=st.columns([2,1])
     with tc1:st.markdown(f'**Guided walkthrough · Step {n+1} of {len(STEPS)}:** {STEPS[n]["title"]}')
     with tc2:st.button('Return to guided walkthrough',on_click=go_page,args=('Guided tour',),width='stretch')
-if nav=='Portfolio':
+if nav=='Welcome':
+    st.markdown(INTRO,unsafe_allow_html=True)
+    c1,c2=st.columns([1,1])
+    with c1:st.button('Start guided walkthrough',type='primary',on_click=start_tour,width='stretch')
+    with c2:st.button('Enter operations console',on_click=go_page,args=('Portfolio',),width='stretch')
+    st.markdown(FLOW,unsafe_allow_html=True)
+    st.subheader('What you will experience')
+    for col,(title,description) in zip(st.columns(3),[
+        ('Technical assurance','Investigate AWS evidence, assess mapped controls and coordinate verified remediation.'),
+        ('Customer success','Prioritise five fictional accounts, manage adoption and document a mutual success plan.'),
+        ('Commercial value','Translate security outcomes into ROI, renewal planning and executive business reviews.')]):
+        with col:st.markdown(f'<div class="intro-tile"><b>{esc(title)}</b><p>{esc(description)}</p></div>',unsafe_allow_html=True)
+    st.subheader('Compliance and risk coverage')
+    st.caption('Six selected standards, regulations and frameworks — each with a distinct purpose. The project is not a certification or compliance determination.')
+    entries=list(FRAMEWORK_SUMMARIES.items())
+    for offset in (0,3):
+        for col,(fw,(name,desc)) in zip(st.columns(3),entries[offset:offset+3]):
+            with col:
+                st.markdown(f'<div class="framework-tile"><b>{esc(name)}</b><p>{esc(desc)}</p></div>',unsafe_allow_html=True)
+                st.button('Explore '+name,key='intro-fw-'+name,on_click=go_framework,args=(fw,'MED' if fw==HIPAA else 'AXI' if fw==AI else 'CLM'),width='stretch')
+    st.info('Independent portfolio by Soumika Dhar. Built with Streamlit, Python, SQLite and GitHub. All accounts, evidence and financial outcomes are fictional. The public AWS lab uses simulated SDK responses; an optional read-only collector can run locally with an authorized AWS account.')
+elif nav=='Portfolio':
     heading('Portfolio overview','Monitor your customer book, renewal exposure, adoption and technical health.','Customer intelligence')
     st.markdown('<div class="guide-card"><strong>From cloud security evidence to customer value</strong><p>Meet five fictional B2B SaaS customers. Step into the role of a customer success manager at a compliance automation company: diagnose cloud evidence gaps, map controls to standards, coordinate remediation, improve adoption and defend renewal value.</p></div>',unsafe_allow_html=True)
     st.button('Start guided walkthrough',type='primary',on_click=start_tour,width='stretch')
@@ -260,7 +287,12 @@ elif nav=='Technical assurance':
         names={SOC:'SOC2',ISO:'ISO27',AI:'ISO42'}
         fw=st.selectbox('Framework',list(SOURCES),key='framework-'+a)
         st.caption('Selected illustrative crosswalk; not an audit determination or comprehensive framework coverage. Confirm applicability with the customer and auditor.')
+        st.markdown('**'+FRAMEWORK_SUMMARIES[fw][0]+'** — '+FRAMEWORK_SUMMARIES[fw][1])
         if fw==GDPR:st.warning('GDPR applicability is unconfirmed. Establish personal-data processing and controller/processor scope before using this mapping.')
+        elif fw==HIPAA:
+            st.warning('HIPAA applicability is unconfirmed. Determine covered entity or business associate status, ePHI scope and relevant obligations with the customer’s compliance/legal team. No real patient data is used.')
+            if a=='MED':st.info('Medora Health is a fictional health-tech prospect. Use the selected mappings to discuss ePHI safeguards, evidence gaps and applicable business associate agreements (BAAs).')
+        elif fw==NIST:st.info('NIST CSF 2.0 references are outcome categories for risk management; they are not certification requirements or an audit scope.')
         elif names[fw] not in scopes:st.info('Not currently in this fictional customer’s selected framework scope; shown for discovery only.')
         st.markdown(f'[Reference source]({SOURCES[fw]})')
         if fw==AI:
@@ -592,7 +624,7 @@ elif nav=='Guided tour':
         else:st.button('Next guide step',on_click=tour_step,args=(1,),width='stretch')
     with st.expander('See the full walkthrough route'):
         book(['Step','Workspace','Customer'],[[f'{i+1}. {esc(s["title"])}',esc(s['tab'] or s['page']),esc(account(db,s['customer'])['name'])] for i,s in enumerate(STEPS)])
-st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.7 · not an audit opinion</span></div>',unsafe_allow_html=True)
+st.markdown('<div class="footer"><span>Trust to Value · Soumika Dhar · Independent portfolio</span><span>Synthetic public demo · offline AWS SDK lab · v0.8 · not an audit opinion</span></div>',unsafe_allow_html=True)
 if st.button('Reset simulation data'):
     db.close()
     st.session_state.db=connect()

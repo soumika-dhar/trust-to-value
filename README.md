@@ -66,3 +66,6 @@ Larger typography and table rows, responsive navigation, a moving cloud/complian
 
 ## Release 0.7 — guided walkthrough and ambient visual design
 The landing page explains the fictional SaaS portfolio, and a seven-step walkthrough connects live demo modules from account prioritisation to AWS evidence, framework crosswalk, recovery, success plan, value and AI governance. Visitors open a step's working module and return to the same guide position without losing session data. Plain-language context and dynamic recovery progress help explain the technical and commercial logic. A full-screen gradient and slowly floating compliance graphics sit behind content, with existing pause and reduced-motion support.
+
+## Release 0.8 — welcome experience and expanded framework discovery
+A dedicated Welcome page introduces the project, story, technical and commercial workflows, and six carefully selected standards, regulations and frameworks. Visitors can start the guided tour or enter the console. HIPAA Security Rule and NIST CSF 2.0 are selectable crosswalks with references, additional evidence, synthetic check status and CSV export. HIPAA opens Medora Health for scope discovery, without assuming legal applicability or using any patient data. NIST CSF references are outcome categories, not certification requirements.

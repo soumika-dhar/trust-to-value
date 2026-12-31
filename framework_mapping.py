@@ -6,8 +6,18 @@ SOURCES = {
     'ISO/IEC 27001:2022': 'https://docs.aws.amazon.com/config/latest/developerguide/managed-cpack-iso-27001-annex-a-2022.html',
     'GDPR (EU 2016/679)': 'https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/',
     'ISO/IEC 42001:2023': 'https://www.iso.org/standard/42001',
+    'HIPAA Security Rule (45 CFR Part 164)': 'https://www.hhs.gov/hipaa/for-professionals/security/laws-regulations/index.html',
+    'NIST CSF 2.0': 'https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf',
 }
-SOC, ISO, GDPR, AI = SOURCES
+SOC, ISO, GDPR, AI, HIPAA, NIST = SOURCES
+FRAMEWORK_SUMMARIES = {
+    SOC: ("SOC 2", "Independent assurance reporting on relevant Trust Services Criteria."),
+    ISO: ("ISO/IEC 27001", "Information security management and risk treatment."),
+    GDPR: ("GDPR", "EU personal-data protection regulation."),
+    AI: ("ISO/IEC 42001", "Accountable AI management systems."),
+    HIPAA: ("HIPAA", "US safeguards for electronic protected health information (ePHI)."),
+    NIST: ("NIST CSF 2.0", "A risk-based cybersecurity outcomes framework."),
+}
 # control, framework, reference, rationale, additional evidence required
 MAP = [
 ('C01',SOC,'CC6.1, CC6.2','Privileged authentication reduces unauthorized access.','Identity inventory, MFA coverage, access provisioning records.'),
@@ -30,6 +40,21 @@ MAP = [
 ('C08',SOC,'CC9.2','Supplier review contributes to third-party risk management.','Due diligence, contract obligations and follow-up.'),
 ('C08',ISO,'A.5.19, A.5.22','Supplier risk and service oversight.','Supplier inventory, risk assessment and ongoing review.'),
 ('C08',GDPR,'Art. 28(1), 28(3)','Processor due diligence where a processor relationship exists.','DPA, processing scope, subprocessor and contractual review.'),
+('C01',HIPAA,'§164.312(d); §164.312(a)(1)','Privileged MFA can support identity verification and authorized access to ePHI systems.','Determine ePHI system scope, workforce identity process and coverage; MFA alone is not a complete safeguard.'),
+('C02',HIPAA,'§164.312(a)(1)','Restricting public storage access can support ePHI access restrictions.','Inventory ePHI storage, verify bucket policies, user authorization and alternate access paths.'),
+('C03',HIPAA,'§164.312(a)(2)(iv)','Database storage encryption can support encryption of ePHI at rest.','Assess applicability, key management, backups and documented safeguards; this check does not evaluate transmission.'),
+('C04',HIPAA,'§164.312(a)(1)','Restricted network ingress helps limit access pathways to ePHI systems.','Validate authorization, application access and network scope.'),
+('C05',HIPAA,'§164.312(b)','Cloud activity logs can support review of ePHI system activity.','Check ePHI application audit logs, coverage, retention, review procedure and follow-up.'),
+('C07',HIPAA,'§164.308(a)(4); §164.312(a)(1)','Reviewing granted access helps support information access governance.','Confirm ePHI access authorization, role scope, revocations and review records.'),
+('C08',HIPAA,'§164.308(b)(1); §164.314(a)','Supplier review can support oversight of applicable business associate arrangements.','Determine business associate status, obtain applicable written agreements and verify safeguards.'),
+('C01',NIST,'PR.AA','Privileged MFA supports identity and access protection outcomes.','Identity inventory, credential lifecycle and authentication coverage.'),
+('C02',NIST,'PR.AA; PR.DS','Storage access restrictions support data and access protection outcomes.','Data inventory, permissions and exception records.'),
+('C03',NIST,'PR.DS','Database encryption supports confidentiality of stored data.','Key lifecycle, data classification and backup evidence.'),
+('C04',NIST,'PR.IR','Network segmentation supports infrastructure protection.','Network inventory, policy and boundary validation.'),
+('C05',NIST,'DE.CM','Cloud logging supports continuous visibility into relevant activity.','Monitoring coverage, alert tuning and incident response records.'),
+('C06',NIST,'PR.PS','Protected branches support secure platform change processes.','Review approvals, deployment controls and configuration baseline.'),
+('C07',NIST,'PR.AA','Access reviews support authorization management.','Signed review, revocations and exceptions.'),
+('C08',NIST,'GV.SC','Supplier reviews support cybersecurity supply chain governance.','Supplier prioritization, contracts and ongoing monitoring.'),
 ]
 AI_MAP = [
 ('6.1.2 / 6.1.3','AI risk assessment and treatment','Risk assessment, treatment decisions, accountable owner'),
